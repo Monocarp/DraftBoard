@@ -159,7 +159,7 @@ export function toImportRow(p: CollectedProfile): { group: string | null; row: R
 
   const put = (key: string, v: string | undefined) => { if (present(v)) row[key] = v; };
   // For the pending-players queue when the name matches nobody.
-  put("position", p.listCode.split("/")[0]);
+  put("position", p.listCode); // "DL/ED" etc. — normalizePosition knows the combos
   put("college", headingSchool(p));
   put("overall_rating", p.overallRating);
   put("age", field(p, "Age"));
