@@ -7,7 +7,7 @@
 // no Next.js imports — lets this logic be tested outside the app.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { COMMENTARY_SOURCE, toCommentaryText, toImportRow, type CollectedProfile } from "./mapping";
+import { COMMENTARY_SOURCE, fullName, toCommentaryText, toImportRow, type CollectedProfile } from "./mapping";
 
 export interface ImportCounts { imported: number; unmatched: number; error: number; skipped: number; pending: number }
 export interface ImportStepResult { done: boolean; processed: number; counts: ImportCounts }
@@ -117,7 +117,7 @@ export async function importRunStep(
         const text = includeCommentary ? toCommentaryText(staged.data) : null;
         if (text) {
           try {
-            const playerId = await deps.resolvePlayerId(staged.data.name, run.draft_year);
+            const playerId = await deps.resolvePlayerId(fullName(staged.data), run.draft_year);
             if (playerId) await replaceCommentary(db, playerId, text);
             else note = "Grades imported; scouting text skipped (player not found for commentary).";
           } catch (e) {

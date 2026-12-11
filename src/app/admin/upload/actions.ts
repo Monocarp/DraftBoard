@@ -1433,7 +1433,11 @@ async function importDraftBuzzGrades(
 
     if (!playerName?.trim()) { result.skipped++; continue; }
 
-    const playerId = await resolvePlayerId(supabase, caches, playerName);
+    const playerId = await resolvePlayerId(supabase, caches, playerName, {
+      position: flexGet(row, "position", "Position"),
+      college: flexGet(row, "college", "College", "School"),
+      source: "DraftBuzz",
+    });
     if (!playerId) {
       result.errors.push(`Row ${i + 1}: Could not resolve player "${playerName}"`);
       result.skipped++;

@@ -13,7 +13,7 @@ import { createHash, randomInt } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { importData, buildCaches, resolvePlayerId } from "../upload/actions";
-import { computeReport, formatCode, normalizeCode, type RunReport } from "@/lib/draftbuzz/mapping";
+import { computeReport, formatCode, fullName, normalizeCode, type RunReport } from "@/lib/draftbuzz/mapping";
 import {
   countStatuses, importRunStep as runImportStep, loadStaged,
   type ImportCounts, type ImportStepResult,
@@ -117,7 +117,7 @@ export async function getRunDetail(runId: string): Promise<RunDetail> {
     counts: countStatuses(staged),
     problems: staged
       .filter((s) => s.import_status && s.import_status !== "imported")
-      .map((s) => ({ name: s.data.name, status: s.import_status!, note: s.import_note ?? "" })),
+      .map((s) => ({ name: fullName(s.data), status: s.import_status!, note: s.import_note ?? "" })),
   };
 }
 

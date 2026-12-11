@@ -133,17 +133,24 @@ export async function createPlayerFromPending(pendingId: string): Promise<{ erro
 
   const { data: pending } = await supabase
     .from("pending_players")
-    .select("variant_name, position, college")
+    .select("variant_name, position, college, draft_year")
     .eq("id", pendingId)
     .single();
   if (!pending) return { error: "Pending entry not found" };
 
   const name = pending.variant_name;
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const draftYear = pending.draft_year as number;
+  let slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
-  // Check slug doesn't already exist
-  const { data: existing } = await supabase.from("players").select("id").eq("slug", slug).maybeSingle();
-  if (existing) return { error: `Slug "${slug}" already exists — map to existing instead` };
+  // Same name in this class: map instead. In another class: a separate record
+  // with a "-YYYY" slug, the same as class seeding does.
+  const { data: existing } = await supabase.from("players").select("id, draft_year").eq("slug", slug).maybeSingle();
+  if (existing) {
+    if (existing.draft_year === draftYear) return { error: `Slug "${slug}" already exists in ${draftYear} — map to existing instead` };
+    slug = `${slug}-${draftYear}`;
+    const { data: taken } = await supabase.from("players").select("id").eq("slug", slug).maybeSingle();
+    if (taken) return { error: `Slug "${slug}" already exists — map to existing instead` };
+  }
 
   const { data: created, error } = await supabase
     .from("players")
@@ -152,6 +159,7 @@ export async function createPlayerFromPending(pendingId: string): Promise<{ erro
       slug,
       position: normalizePosition(pending.position ?? null) || null,
       college: pending.college || null,
+      draft_year: draftYear,
     })
     .select("id")
     .single();
@@ -167,9 +175,16 @@ export async function createPlayerFromPending(pendingId: string): Promise<{ erro
   return {};
 }
 
+async function assertAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServer>>): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (!user || !adminEmail || user.email !== adminEmail) throw new Error("Unauthorized");
+}
+
 /** Skip / dismiss a pending entry */
 export async function skipPendingPlayer(pendingId: string): Promise<void> {
   const supabase = await createSupabaseServer();
+  await assertAdmin(supabase);
   await supabase.from("pending_players").update({ status: "skipped" }).eq("id", pendingId);
   revalidatePath("/admin/pending-players");
 }
@@ -177,6 +192,7 @@ export async function skipPendingPlayer(pendingId: string): Promise<void> {
 /** Bulk skip all pending entries from a given source */
 export async function skipAllFromSource(source: string): Promise<void> {
   const supabase = await createSupabaseServer();
+  await assertAdmin(supabase);
   await supabase.from("pending_players").update({ status: "skipped" }).eq("source", source).eq("status", "pending");
   revalidatePath("/admin/pending-players");
 }

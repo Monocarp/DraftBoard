@@ -116,9 +116,39 @@ export function importGroup(p: CollectedProfile): string | null {
 
 // ─── Rows for the existing importer ─────────────────────────────────────────
 
+const POSITION_TOKEN = /^(QB|RB|FB|HB|WR|TE|OT|OG|OL|IOL|C|DL|DT|DE|ED|EDGE|LB|ILB|OLB|CB|S|DB|SAF|K|P|LS|ATH)(\/[A-Z]+)*$/;
+
+/**
+ * The player's full name. DraftBuzz's list cuts long names short
+ * ("Gabriel Brownlow-Din..."), which then match nobody; the profile heading
+ * has the whole name before the position ("Gabriel Brownlow-Dindy DL South
+ * Carolina | NFL Draft Profile ...").
+ */
+export function fullName(p: Pick<CollectedProfile, "name" | "heading">): string {
+  if (!/(\.{3}|…)$/.test(p.name)) return p.name;
+  const stem = p.name.replace(/(\.{3}|…)$/, "").trim();
+  const head = (p.heading || "").split(" | ")[0].trim().split(/\s+/);
+  const stemWords = stem.split(/\s+/);
+  const prefix = head.slice(0, stemWords.length).join(" ");
+  if (!stem || !prefix.startsWith(stem)) return stem;
+  const words = head.slice(0, stemWords.length);
+  for (const w of head.slice(stemWords.length)) {
+    if (POSITION_TOKEN.test(w)) break;
+    words.push(w);
+  }
+  return words.join(" ");
+}
+
+/** The school from the profile heading: the words after the position ("... DL South Carolina | ..."). */
+export function headingSchool(p: Pick<CollectedProfile, "heading">): string {
+  const head = (p.heading || "").split(" | ")[0].trim().split(/\s+/);
+  const at = head.findIndex((w, i) => i > 0 && POSITION_TOKEN.test(w));
+  return at < 0 ? "" : head.slice(at + 1).join(" ");
+}
+
 export function toImportRow(p: CollectedProfile): { group: string | null; row: Record<string, string> } {
   const group = importGroup(p);
-  const row: Record<string, string> = { player_name: p.name };
+  const row: Record<string, string> = { player_name: fullName(p) };
   if (!group) return { group, row };
 
   for (const [label, value] of Object.entries(p.grades)) {
@@ -128,6 +158,9 @@ export function toImportRow(p: CollectedProfile): { group: string | null; row: R
   if (GROUP_HEADERS[group].includes("qbr") && present(p.qbrWhenTargeted)) row.qbr = p.qbrWhenTargeted.trim();
 
   const put = (key: string, v: string | undefined) => { if (present(v)) row[key] = v; };
+  // For the pending-players queue when the name matches nobody.
+  put("position", p.listCode.split("/")[0]);
+  put("college", headingSchool(p));
   put("overall_rating", p.overallRating);
   put("age", field(p, "Age"));
   put("DOB", field(p, "DOB", "Date of Birth", "Birthdate", "Born"));
