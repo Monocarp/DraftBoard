@@ -131,6 +131,10 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
 // ─── Overview Tab ────────────────────────────────────────────────────────────
 
 function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
+  // Newest season key in the alignment data ("2025", "2026", ...); the rest is "career".
+  const alignSeason = [...new Set(Object.values(p.alignments).flatMap((d) => Object.keys(d ?? {})))]
+    .filter((k) => /^\d{4}$/.test(k)).sort().pop() ?? "2025";
+
   return (
     <div className="space-y-6">
       {/* Player Summary */}
@@ -173,13 +177,15 @@ function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
               if (typeof v === "object" && v !== null && "value" in v) return v.value != null && v.value !== "TBD";
               return true;
             }).sort(([a], [b]) => {
-              // Grade keys always come first: 2025 Grade, 2024 Grade, 2023 Grade
-              const gradeOrder = ["2025 Grade", "2024 Grade", "2023 Grade", "25 Grade", "24 Grade", "23 Grade", "22 Grade", "21 Grade"];
-              const ai = gradeOrder.indexOf(a);
-              const bi = gradeOrder.indexOf(b);
-              if (ai !== -1 && bi !== -1) return ai - bi;
-              if (ai !== -1) return -1;
-              if (bi !== -1) return 1;
+              // Season grades ("2026 Grade", "25 Grade", ...) come first, newest first
+              const year = (k: string) => {
+                const m = k.match(/^(\d{2}|\d{4}) Grade$/);
+                return m ? (m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1])) : null;
+              };
+              const ay = year(a), by = year(b);
+              if (ay !== null && by !== null) return by - ay;
+              if (ay !== null) return -1;
+              if (by !== null) return 1;
               return 0;
             }).map(([metric, raw]) => {
               const isObj = typeof raw === "object" && raw !== null && "value" in raw;
@@ -444,12 +450,14 @@ function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
         )}
 
         {Object.keys(p.alignments).length > 0 && (
+          // The season column is whichever year the data carries: "2025" from the
+          // spreadsheet import, "2026" from the PFF sync for the 2027 class.
           <div className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-4">
             <h3 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">Snap Alignments</h3>
             <div className="flex items-center justify-between mb-1.5 border-b border-[#2a3a4e] pb-1.5">
               <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Alignment</span>
               <div className="flex items-center gap-3">
-                <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider w-10 text-right">2025</span>
+                <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider w-10 text-right">{alignSeason}</span>
                 <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider w-12 text-right">Career</span>
               </div>
             </div>
@@ -465,7 +473,7 @@ function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
                 <div key={align} className="flex items-center justify-between">
                   <span className="text-xs text-gray-400">{align}</span>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-white w-10 text-right">{data["2025"] ?? "—"}</span>
+                    <span className="text-xs text-white w-10 text-right">{data[alignSeason] ?? "—"}</span>
                     <span className="text-xs text-gray-400 w-12 text-right">{data.career ?? "—"}</span>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { normalizePosition, RANKING_SOURCES, BIO_SOURCES } from "@/lib/types";
 import { normalizeTeam, formatTeamWithTrade, normalizeSourceName } from "@/lib/teams";
 import { normalizeCollege, type CollegeCorrectionsCache, type PendingCollegesMap } from "@/lib/normalize-college";
 import { revalidatePath } from "next/cache";
+import { rankWithinGroup, type ScoreWithPercentile } from "@/lib/pff/percentiles";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -1324,84 +1325,16 @@ async function importPFFScores(
     playerRows.push({ playerId, position: pos, pffScores, alignments, overview });
   }
 
-  // Phase 2: Compute percentile ranks within position groups
-  // Group players by position
-  const byPosition = new Map<string, PlayerPffRow[]>();
+  // Phase 2: Compute percentile ranks within position groups (shared with the PFF API sync)
+  const byPosition = new Map<string, Map<string, Record<string, string>>>();
   for (const pr of playerRows) {
-    const group = byPosition.get(pr.position) || [];
-    group.push(pr);
+    const group = byPosition.get(pr.position) ?? new Map<string, Record<string, string>>();
+    group.set(pr.playerId, pr.pffScores);
     byPosition.set(pr.position, group);
   }
-
-  // For each position group, compute percentiles for each metric
-  type PffWithPercentile = Record<string, { value: string; percentile: number | null }>;
-  const playerPffFinal = new Map<string, PffWithPercentile>();
-
-  for (const [, group] of byPosition) {
-    // Collect all metric keys used in this position
-    const allKeys = new Set<string>();
-    for (const pr of group) {
-      for (const k of Object.keys(pr.pffScores)) allKeys.add(k);
-    }
-
-    // Initialize final objects
-    for (const pr of group) {
-      if (!playerPffFinal.has(pr.playerId)) {
-        playerPffFinal.set(pr.playerId, {});
-      }
-    }
-
-    // For each metric, rank all players and assign percentiles
-    for (const metric of allKeys) {
-      // Collect (playerId, numericValue) pairs
-      const values: [string, number][] = [];
-      for (const pr of group) {
-        const raw = pr.pffScores[metric];
-        if (raw !== undefined) {
-          const num = parseFloat(raw);
-          if (!isNaN(num)) {
-            values.push([pr.playerId, num]);
-          } else {
-            // Non-numeric value — store as-is with no percentile
-            playerPffFinal.get(pr.playerId)![metric] = { value: raw, percentile: null };
-          }
-        }
-      }
-
-      if (values.length < 2) {
-        // Not enough data to rank — store with null percentile
-        for (const [pid, val] of values) {
-          playerPffFinal.get(pid)![metric] = { value: String(val), percentile: null };
-        }
-        continue;
-      }
-
-      // Sort ascending by value
-      values.sort((a, b) => a[1] - b[1]);
-
-      // Assign percentile ranks (0..1) using average rank for ties
-      const n = values.length;
-      const rankMap = new Map<string, number>();
-      let i = 0;
-      while (i < n) {
-        let j = i;
-        while (j < n && values[j][1] === values[i][1]) j++;
-        const avgRank = (i + j - 1) / 2;
-        const percentile = n > 1 ? round3(1 - avgRank / (n - 1)) : 0.5;
-        for (let k = i; k < j; k++) {
-          rankMap.set(values[k][0], percentile);
-        }
-        i = j;
-      }
-
-      // Write back
-      for (const [pid, val] of values) {
-        playerPffFinal.get(pid)![metric] = {
-          value: String(val),
-          percentile: rankMap.get(pid) ?? null,
-        };
-      }
-    }
+  const playerPffFinal = new Map<string, Record<string, ScoreWithPercentile>>();
+  for (const group of byPosition.values()) {
+    for (const [pid, scores] of rankWithinGroup(group)) playerPffFinal.set(pid, scores);
   }
 
   // Phase 3: Write to database (merge with existing data)
@@ -1445,10 +1378,6 @@ async function importPFFScores(
   }
 
   return result;
-}
-
-function round3(n: number): number {
-  return Math.round(n * 1000) / 1000;
 }
 
 // ─── Import: DraftBuzz Grades ───────────────────────────────────────────────

@@ -281,6 +281,8 @@ Every player has exactly one row. The `overview` column gates public visibility.
 | `podcast_extracts` | id, episode_id, player_id, slug, text, raw_text, via, status | Per-player podcast commentary awaiting review (`pending` → `approved` → `published`). RLS on, service role only |
 | `draftbuzz_runs` | id, code_hash, draft_year, status, expires_at, manifest, profiles_expected/received, import_result | DraftBuzz collection runs (`collecting` → `collected` → `imported`). Run code stored only as SHA-256. RLS on, service role only |
 | `draftbuzz_profiles` | id, run_id, url, list_code, data (raw parse), import_status, import_note | Staged DraftBuzz profiles; nothing touches `players` until imported. RLS on, service role only |
+| `pff_sync_runs` | id, draft_year, tasks (per report+season fetch state), status, error, result | PFF API sync runs (`fetching` → `ready` → `applied`). RLS on, service role only |
+| `pff_sync_rows` | id, run_id, report, season, player_id, pff_player_id, pff_name, match_kind, data | PFF report rows matched to board players, staged until the run is applied (then deleted). RLS on, service role only |
 | `unmatched_commentary` | id, slug, name, source, episode_title, episode_date, episode_guid, text | Podcast mentions of players not on the board; resolved in `/admin/podcasts` → Reconcile |
 
 ### RLS (Row-Level Security)
@@ -530,6 +532,19 @@ interface ImportCaches {
 1. **Extract** — Parse CSV, map columns by 12 position templates (CB, SAF, DT, EDGE, LB, OL, OT, IOL, QB, RB, WR, TE). Extract alignment snap data.
 2. **Percentile Rank** — Group by position, rank all players per metric, compute 0.0–1.0 percentile. Result: `{ value: "89.2", percentile: 0.95 }`.
 3. **Write** — Merge pff_scores, alignments, overview. Write age via `writeBioSources()`.
+
+Percentile ranking lives in `lib/pff/percentiles.ts` (`rankWithinGroup`), shared with the PFF API sync.
+
+### PFF API Sync (`/admin/pff`, `lib/pff/`)
+
+Pulls the same data from PFF's Premium Stats Pro API (`https://api.pff.com`, contract at `https://developer.pff.com/openapi.json`, key in `PFF_API_KEY`, bearer auth) instead of the PFF_Stats spreadsheet.
+
+- **Fetch** (`sync.ts` `runStep`) — ~29 report calls planned by `mapping.ts` `planTasks`: every detail report for the latest season (draft year − 1), season-grade reports for 3 seasons, alignment reports for 5 seasons. Three per server call; PFF takes 30–60 s per report and sometimes answers 504, so failures retry up to 4 times. Only rows matching a board player are staged.
+- **Match** (`match.ts`) — saved `players.pff_id` first; otherwise exact name → name without Jr/Sr/II/III → fuzzy (Jaro-Winkler ≥ 0.93 with position family + school agreeing), restricted to PFF players eligible by the draft year and not yet drafted. Same-name players are split by position family, then school; still-ambiguous players are reported, not guessed. Nothing is written to `pending_players`.
+- **Review** — preview lists matches needing a look (suffix/fuzzy), board players not found, ambiguous names. "Not this player" drops a match from the run.
+- **Apply** — labels match the spreadsheet import (`PFF_POSITION_COLUMNS`), plus `"<season> Grade"` for 3 seasons; alignments `{ "<season>": n, career: n }`. Percentiles within position template across the synced players. Merges into existing `pff_scores` / `alignments`, sets `players.pff_id`.
+- Not available from the API (left out): RB zone/gap rushing grades, WR elusiveness, TD/INT ratios, QB intermediate/deep grades and deep/screen yards, WR/TE deep yards (`passing-depth` / `receiving-depth` returned 500/504 when built).
+- Big Board scouting text (Summary, Pros/Cons, Bottom Line, Player Comp) is not in the API — still the "PFF Big Board" upload.
 
 ### College Name Normalization
 
@@ -823,6 +838,7 @@ Every public route has `error.tsx` (retry boundary) and `loading.tsx` (skeleton 
 | `/admin/walter-football` | Trigger Walter Football scraper |
 | `/admin/podcasts` | Podcast pipeline (replaces the old local `podcast_pipeline/` Python + Streamlit app): transcribe episodes, review/publish extracts, reconcile unmatched names (badge count) |
 | `/admin/draftbuzz` | DraftBuzz collector (replaces `Site Data Procurement/DraftBuzz_Selenium.py`): bookmarklet, run codes, data-quality report, import |
+| `/admin/pff` | PFF API sync: fetch NCAA reports for a draft class, review name matches, apply grades/stats/alignments (replaces the PFF_Stats spreadsheet upload) |
 | `/admin/updates` | Site update log entries |
 | `/admin/colors` | Static color system visual reference |
 
@@ -960,8 +976,9 @@ After any data mutation, `revalidatePath()` is called on:
 | `ANTHROPIC_API_KEY` | `analyzeCommentary.ts` — Claude Haiku AI analysis |
 
 | `OPENAI_API_KEY` | `lib/podcast` — Whisper transcription + GPT-4o-mini extraction for `/admin/podcasts` |
+| `PFF_API_KEY` | `lib/pff` — PFF Premium Stats Pro API key (`ak_…`, from pff.com/account/api-keys) for `/admin/pff` |
 
-All 6 must be set in both `.env.local` (local dev) and Vercel Environment Variables (production).
+All 7 must be set in both `.env.local` (local dev) and Vercel Environment Variables (production).
 
 ### Deployment
 
@@ -1045,6 +1062,9 @@ npm run dev       # http://localhost:3000
 4. To re-run: remove the source from `players.analyzed_sources` in Supabase SQL editor
 
 ### Update PFF scores
+**From the API (preferred):** `/admin/pff` → pick the class → **Start sync** (~10–15 min; Stop/Resume keeps progress) → check "To check" matches and "Not found" → **Apply**. Requires `supabase/migrations/20261211_pff_api_sync.sql`.
+
+**From the spreadsheet:**
 1. `/admin/upload` → "PFF Scores + Alignments" → upload XLSX → map Player Name + Position columns → Import
 2. Percentile-ranks all players by position. Writes to `pff_scores`, `alignments`, `overview`.
 

@@ -74,7 +74,8 @@ export interface PlayerProfile {
   draftbuzz_grades: Record<string, number | null>;
   projected_role: string | null;
   ideal_scheme: string | null;
-  alignments: Record<string, { "2025": number | null; career: number | null }>;
+  /** Snap counts per alignment: one season key (e.g. "2026") plus "career". */
+  alignments: Record<string, Record<string, number | null>>;
   skills_traits: Record<string, { positives: string | null; negatives: string | null }>;
   media_links: { description: string; source?: string; url?: string }[];
   commentary: Commentary[];
