@@ -155,9 +155,10 @@ export function extractScouting(p: CollectedProfile): Scouting {
 const bullets = (items: string[]) => items.map((t) => `• ${t}`).join("\n");
 
 /** One row for importData("pff_big_board", ...), keyed by the importer's column names. */
-export function toImportRow(p: CollectedProfile, boardName: string): Record<string, string> {
+export function toImportRow(p: CollectedProfile, boardName: string, playerId: string): Record<string, string> {
   const s = extractScouting(p);
   return {
+    player_id: playerId,
     player_name: boardName,
     rank: String(p.rank),
     position: p.position,
@@ -176,7 +177,7 @@ export function toImportRow(p: CollectedProfile, boardName: string): Record<stri
 
 /** The importer's mapping: every column maps to itself. */
 export const IDENTITY_MAPPING: Record<string, string> = Object.fromEntries(
-  ["player_name", "rank", "position", "college", "height", "weight", "year", "age", "bottom_line", "summary", "pros", "cons", "player_comp"]
+  ["player_id", "player_name", "rank", "position", "college", "height", "weight", "year", "age", "bottom_line", "summary", "pros", "cons", "player_comp"]
     .map((k) => [k, k]),
 );
 

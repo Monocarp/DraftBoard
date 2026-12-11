@@ -189,7 +189,7 @@ export async function importBoardStep(
   if (items.length) {
     let result: { success: boolean; errors: string[] };
     try {
-      result = await deps.importRows(items.map((i) => toImportRow(i.staged.data, i.match.player.name)), run.draft_year);
+      result = await deps.importRows(items.map((i) => toImportRow(i.staged.data, i.match.player.name, i.match.player.id)), run.draft_year);
     } catch (e) {
       result = { success: false, errors: [e instanceof Error ? e.message : String(e)] };
     }

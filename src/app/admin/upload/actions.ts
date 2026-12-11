@@ -2354,7 +2354,16 @@ async function importPFFBigBoard(
 
     if (!playerName?.trim()) { result.skipped++; continue; }
 
-    const playerId = await resolvePlayerId(supabase, caches, playerName, {
+    // A caller that already knows the player (the Big Board collector) passes
+    // its id, so two players with the same name can't be mixed up.
+    const givenId = mapping["player_id"] ? row[mapping["player_id"]]?.trim() : undefined;
+    const given = givenId ? caches.playerCache.find((p) => p.id === givenId) : undefined;
+    if (givenId && !given) {
+      result.errors.push(`Row ${i + 1}: Player "${playerName}" is not on the ${caches.draftYear} board`);
+      result.skipped++;
+      continue;
+    }
+    const playerId = given?.id ?? await resolvePlayerId(supabase, caches, playerName, {
       position: mapping["position"] ? row[mapping["position"]] : undefined,
       college: mapping["college"] ? row[mapping["college"]] : undefined,
     });
@@ -2365,7 +2374,7 @@ async function importPFFBigBoard(
       continue;
     }
 
-    const slug = toSlug(playerName);
+    const slug = given?.slug ?? toSlug(playerName);
 
     // ── 1. Overall ranking ──────────────────────────────────────────────────
     const rankRaw = mapping["rank"] ? row[mapping["rank"]] : undefined;
