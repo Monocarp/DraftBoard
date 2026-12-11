@@ -98,6 +98,44 @@ export function matchProfiles(profiles: CollectedProfile[], board: BoardPlayer[]
   };
 }
 
+/**
+ * PFF's position rank, worked out the way the Big Board page does it: the
+ * order of the board within each of PFF's own positions (WR, ED, DI, T, ...).
+ * The board data has no position-rank field of its own.
+ */
+export function positionRanks(profiles: { pffId: number; rank: number; position: string }[]): Map<number, number> {
+  const byPos = new Map<string, { pffId: number; rank: number }[]>();
+  for (const p of profiles) {
+    const list = byPos.get(p.position) ?? [];
+    list.push(p);
+    byPos.set(p.position, list);
+  }
+  const out = new Map<number, number>();
+  for (const list of byPos.values()) {
+    list.sort((a, b) => a.rank - b.rank).forEach((p, i) => out.set(p.pffId, i + 1));
+  }
+  return out;
+}
+
+/** Once a run is fully imported: save each imported player's PFF position rank. */
+async function writePositionRanks(db: SupabaseClient, runId: string): Promise<void> {
+  const profiles = await loadProfiles(db, runId, "id, pff_id, rank, data, import_status, import_note");
+  const ranks = positionRanks(profiles.map((p) => p.data));
+  const { data: linked, error } = await db.from("pff_board_profiles")
+    .select("pff_id, player_id").eq("run_id", runId).eq("import_status", "imported").not("player_id", "is", null);
+  if (error) throw new Error(error.message);
+  const rows = (linked ?? []) as { pff_id: number; player_id: string }[];
+  for (let i = 0; i < rows.length; i += 20) {
+    await Promise.all(rows.slice(i, i + 20).map(async (r) => {
+      const positional = ranks.get(r.pff_id);
+      if (positional == null) return;
+      const { error: upErr } = await db.from("player_rankings")
+        .update({ positional_rank: positional }).eq("player_id", r.player_id).eq("source", "PFF");
+      if (upErr) throw new Error(upErr.message);
+    }));
+  }
+}
+
 export function countStatuses(rows: { import_status: string | null }[]): ImportCounts {
   const c: ImportCounts = { imported: 0, unmatched: 0, error: 0, skipped: 0, pending: 0 };
   for (const r of rows) {
@@ -193,6 +231,7 @@ export async function importBoardStep(
   const counts = countStatuses(await loadProfiles(db, runId, "id, import_status"));
   const done = counts.pending === 0;
   if (done) {
+    await writePositionRanks(db, runId);
     const { error } = await db.from("pff_board_runs")
       .update({ status: "imported", imported_at: now, import_result: counts, updated_at: now }).eq("id", runId);
     if (error) throw new Error(error.message);
