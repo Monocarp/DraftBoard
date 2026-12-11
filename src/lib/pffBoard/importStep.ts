@@ -136,6 +136,22 @@ async function writePositionRanks(db: SupabaseClient, runId: string): Promise<vo
   }
 }
 
+/** Remove PFF ranks from players in the class who aren't on this run's board. */
+async function clearStaleRanks(db: SupabaseClient, runId: string, draftYear: number): Promise<void> {
+  const { data: linked, error } = await db.from("pff_board_profiles")
+    .select("player_id").eq("run_id", runId).eq("import_status", "imported").not("player_id", "is", null);
+  if (error) throw new Error(error.message);
+  const onBoard = new Set((linked ?? []).map((r) => r.player_id as string));
+  const classIds = (await loadBoard(db, draftYear)).map((p) => p.id).filter((id) => !onBoard.has(id));
+  for (let i = 0; i < classIds.length; i += 200) {
+    const ids = classIds.slice(i, i + 200);
+    for (const table of ["rankings", "player_rankings"]) {
+      const { error: delErr } = await db.from(table).delete().eq("source", "PFF").in("player_id", ids);
+      if (delErr) throw new Error(delErr.message);
+    }
+  }
+}
+
 export function countStatuses(rows: { import_status: string | null }[]): ImportCounts {
   const c: ImportCounts = { imported: 0, unmatched: 0, error: 0, skipped: 0, pending: 0 };
   for (const r of rows) {
@@ -156,7 +172,7 @@ export async function importBoardStep(
   createMissing = false,
   perStep = PLAYERS_PER_STEP,
 ): Promise<ImportStepResult> {
-  const { data: run, error: runErr } = await db.from("pff_board_runs").select("id, draft_year, status").eq("id", runId).single();
+  const { data: run, error: runErr } = await db.from("pff_board_runs").select("id, draft_year, status, players_expected, players_received").eq("id", runId).single();
   if (runErr || !run) throw new Error("Run not found.");
   if (run.status === "imported") throw new Error("This run has already been imported.");
 
@@ -232,6 +248,11 @@ export async function importBoardStep(
   const done = counts.pending === 0;
   if (done) {
     await writePositionRanks(db, runId);
+    // PFF's board replaces the last one: a player who has dropped off it loses
+    // his old PFF rank. Only with the whole board, so a partial run clears nothing.
+    if (run.players_expected > 0 && run.players_received >= run.players_expected) {
+      await clearStaleRanks(db, runId, run.draft_year);
+    }
     const { error } = await db.from("pff_board_runs")
       .update({ status: "imported", imported_at: now, import_result: counts, updated_at: now }).eq("id", runId);
     if (error) throw new Error(error.message);

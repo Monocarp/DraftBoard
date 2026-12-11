@@ -255,6 +255,11 @@ async function flushPendingColleges(
 
 /** Look up a player using the full normalization pipeline.
  *  Returns null on miss and queues the name into pending_players for admin review. */
+/** The resolved player's own slug, for the slug column of rankings rows. */
+function playerSlug(caches: ImportCaches, playerId: string, playerName: string): string {
+  return caches.playerCache.find((p) => p.id === playerId)?.slug ?? toSlug(playerName);
+}
+
 export async function resolvePlayerId(
   supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
   caches: ImportCaches,
@@ -425,7 +430,7 @@ async function importRankings(
       continue;
     }
 
-    const slug = toSlug(playerName);
+    const slug = playerSlug(caches, playerId, playerName);
     const rankValue = rankRaw ? parseFloat(rankRaw) : null;
 
     // Only write to rankings / player_rankings if an overall rank is present
@@ -516,7 +521,7 @@ async function importPositionalRankings(
       continue;
     }
 
-    const slug = toSlug(playerName);
+    const slug = playerSlug(caches, playerId, playerName);
     const rankValue = rankRaw ? parseFloat(rankRaw) : null;
 
     const { error: posRankError } = await supabase
@@ -1934,7 +1939,7 @@ async function importBleacherProfiles(
             { onConflict: "player_id,source" },
           );
         // Also write to rankings (Rankings Tab)
-        const slug = toSlug(playerName);
+        const slug = playerSlug(caches, playerId, playerName);
         await supabase
           .from("rankings")
           .upsert({ player_id: playerId, source: SOURCE, rank_value: overallRank, slug }, { onConflict: "player_id,source" });
@@ -2120,7 +2125,7 @@ async function importESPNProfiles(
     // ── 1. Rankings (Rankings page + profile page) ──────────────────────
     const rank = row[mapping["rank"]];
     const posRank = row[mapping["pos_rank"]];
-    const slug = toSlug(playerName);
+    const slug = playerSlug(caches, playerId, playerName);
     if (rank) {
       const overallRank = parseInt(String(rank), 10);
       const positionalRank = posRank ? parseInt(String(posRank), 10) : null;

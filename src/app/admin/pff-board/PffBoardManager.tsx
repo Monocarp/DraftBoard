@@ -142,7 +142,10 @@ function Report({ detail }: { detail: RunDetail }) {
           {detail.staleRanks > 0 && (
             <p className="text-gray-400">
               {detail.staleRanks} board player{detail.staleRanks === 1 ? " has" : "s have"} an older PFF rank but{" "}
-              {detail.staleRanks === 1 ? "isn't" : "aren't"} on PFF&apos;s current board. Importing leaves those ranks as they are.
+              {detail.staleRanks === 1 ? "isn't" : "aren't"} on PFF&apos;s current board.{" "}
+              {detail.run.received >= detail.run.expected
+                ? "Importing removes those ranks, since this run has PFF's whole board."
+                : "This run doesn't have PFF's whole board, so importing leaves those ranks as they are."}
             </p>
           )}
           {detail.ambiguous.length > 0 && (

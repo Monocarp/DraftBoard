@@ -224,8 +224,8 @@ export async function deletePlayer(playerId: string, slug: string) {
 
   // Delete related data first (cascading in order)
   await supabase.from("board_entries").delete().eq("player_id", playerId);
-  await supabase.from("rankings").delete().eq("slug", slug);
-  await supabase.from("positional_rankings").delete().eq("slug", slug);
+  await supabase.from("rankings").delete().eq("player_id", playerId);
+  await supabase.from("positional_rankings").delete().eq("player_id", playerId);
   await supabase.from("player_rankings").delete().eq("player_id", playerId);
   await supabase.from("adp_entries").delete().eq("player_id", playerId);
   await supabase.from("mock_picks").delete().eq("player_id", playerId);

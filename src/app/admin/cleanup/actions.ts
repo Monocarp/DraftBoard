@@ -111,8 +111,8 @@ export async function removeIncompletePlayer(
 
   // Cascading delete across all child tables
   await supabase.from("board_entries").delete().eq("player_id", playerId);
-  await supabase.from("rankings").delete().eq("slug", slug);
-  await supabase.from("positional_rankings").delete().eq("slug", slug);
+  await supabase.from("rankings").delete().eq("player_id", playerId);
+  await supabase.from("positional_rankings").delete().eq("player_id", playerId);
   await supabase.from("player_rankings").delete().eq("player_id", playerId);
   await supabase.from("adp_entries").delete().eq("player_id", playerId);
   await supabase.from("mock_picks").delete().eq("player_id", playerId);
@@ -401,10 +401,10 @@ export async function mergeDuplicatePlayers(
     await supabase.from(t).update({ player_id: keepId }).eq("player_id", deleteId);
   }
 
-  // Update slug-keyed rows (only if slugs differ)
-  if (keepSlug !== deleteSlug) {
-    await supabase.from("rankings").update({ slug: keepSlug }).eq("slug", deleteSlug);
-    await supabase.from("positional_rankings").update({ slug: keepSlug }).eq("slug", deleteSlug);
+  // Ranking rows also carry a slug; move them by player id (a stored slug can
+  // belong to a same-named player in another class).
+  for (const t of ["rankings", "positional_rankings"] as const) {
+    await supabase.from(t).update({ player_id: keepId, slug: keepSlug }).eq("player_id", deleteId);
   }
 
   // Delete the duplicate player record
