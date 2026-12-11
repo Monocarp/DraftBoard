@@ -213,13 +213,15 @@ async function createPlayer(db: SupabaseClient, p: CollectedProfile, draftYear: 
   if (!slug) throw new Error("empty name");
   const { data: taken, error: slugErr } = await db.from("players").select("id, draft_year").eq("slug", slug).maybeSingle();
   if (slugErr) throw new Error(slugErr.message);
+  const position = normalizePosition(p.position) || null;
   if (taken) {
-    if (taken.draft_year === draftYear) throw new Error(`a ${draftYear} player already uses the slug "${slug}"`);
-    slug = `${slug}-${draftYear}`;
+    // Another player in this class has the name: tell them apart by position
+    // (e.g. jordan-hall-dt); in another class: by year (e.g. keon-sabb-2027).
+    if (taken.draft_year === draftYear && !position) throw new Error(`a ${draftYear} player already uses the slug "${slug}"`);
+    slug = taken.draft_year === draftYear ? `${slug}-${position!.toLowerCase()}` : `${slug}-${draftYear}`;
     const { data: suffixTaken } = await db.from("players").select("id").eq("slug", slug).maybeSingle();
     if (suffixTaken) throw new Error(`slug "${slug}" is also taken`);
   }
-  const position = normalizePosition(p.position) || null;
   const { data, error } = await db.from("players").insert({
     name: p.name, slug, position, college: p.college || null, draft_year: draftYear, pff_id: p.pffId, overview: {},
   }).select("id, name, position, college, pff_id").single();

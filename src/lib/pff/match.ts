@@ -163,6 +163,9 @@ export function matchReport(rows: PffRow[], board: BoardPlayer[], draftYear: num
       if (!cands?.length) return false;
       const ids = new Set(cands.map((c) => c.playerId));
       let pool = cands;
+      // A lone same-name candidate must still look like this player: a report
+      // the real player isn't in can hold a different player with his name.
+      if (ids.size === 1 && !cands.some((c) => familyFits(p, c) || sameSchool(p.college, teamOf(c)))) return false;
       if (ids.size > 1) {
         const fit = cands.filter((c) => familyFits(p, c));
         const fitIds = new Set(fit.map((c) => c.playerId));
