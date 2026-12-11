@@ -136,9 +136,9 @@ export async function importRunStep(runId: string, includeCommentary: boolean): 
   return runImportStep(db, runId, includeCommentary, {
     importRows: (rows, group, draftYear) =>
       importData("draftbuzz_grades", rows, { player_name: "player_name" }, `DB ${group}`, undefined, draftYear),
-    resolvePlayerId: async (name, draftYear) => {
+    resolvePlayerId: async (name, draftYear, extras) => {
       caches ??= await buildCaches(authClient, draftYear);
-      return resolvePlayerId(authClient, caches, name);
+      return resolvePlayerId(authClient, caches, name, { ...extras, source: "DraftBuzz" });
     },
   });
 }

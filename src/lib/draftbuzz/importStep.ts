@@ -7,7 +7,7 @@
 // no Next.js imports — lets this logic be tested outside the app.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { COMMENTARY_SOURCE, fullName, toCommentaryText, toImportRow, type CollectedProfile } from "./mapping";
+import { COMMENTARY_SOURCE, fullName, headingSchool, toCommentaryText, toImportRow, type CollectedProfile } from "./mapping";
 
 export interface ImportCounts { imported: number; unmatched: number; error: number; skipped: number; pending: number }
 export interface ImportStepResult { done: boolean; processed: number; counts: ImportCounts }
@@ -15,8 +15,12 @@ export interface ImportStepResult { done: boolean; processed: number; counts: Im
 export interface ImportDeps {
   /** Import rows for one position group, e.g. importData("draftbuzz_grades", rows, ..., `DB ${group}`, ...). */
   importRows(rows: Record<string, string>[], group: string, draftYear: number): Promise<{ success: boolean; errors: string[] }>;
-  /** Board player id for a name (already matched by importRows, so no pending-queue side effects). */
-  resolvePlayerId(name: string, draftYear: number): Promise<string | null>;
+  /**
+   * Board player id for a name, already matched by importRows. Position and
+   * school are needed to settle the same tie importRows settled (two Jordan
+   * Halls); without them the lookup fails and queues the name as pending.
+   */
+  resolvePlayerId(name: string, draftYear: number, extras: { position?: string; college?: string }): Promise<string | null>;
 }
 
 export interface StagedRow { id: string; url: string; data: CollectedProfile; import_status: string | null; import_note: string | null }
@@ -117,7 +121,7 @@ export async function importRunStep(
         const text = includeCommentary ? toCommentaryText(staged.data) : null;
         if (text) {
           try {
-            const playerId = await deps.resolvePlayerId(fullName(staged.data), run.draft_year);
+            const playerId = await deps.resolvePlayerId(fullName(staged.data), run.draft_year, { position: staged.data.listCode, college: headingSchool(staged.data) });
             if (playerId) await replaceCommentary(db, playerId, text);
             else note = "Grades imported; scouting text skipped (player not found for commentary).";
           } catch (e) {
