@@ -335,17 +335,19 @@ export async function getRankings(): Promise<{ players: RankingEntry[]; source_d
   const year = await getActiveDraftYear();
   // Fetch all ranking rows with player info
   const rows = await fetchAll<{
-    source: string; rank_value: number | null; slug: string;
-    players: { name: string; position: string | null; college: string | null; height: string | null; weight: string | null; eligibility: string | null };
-  }>("rankings", "source, rank_value, slug, players!inner(name, position, college, height, weight, eligibility)", (q) => q.eq("players.draft_year", year));
+    source: string; rank_value: number | null;
+    players: { slug: string; name: string; position: string | null; college: string | null; height: string | null; weight: string | null; eligibility: string | null };
+  }>("rankings", "source, rank_value, players!inner(slug, name, position, college, height, weight, eligibility)", (q) => q.eq("players.draft_year", year));
 
-  // Group by slug (exclude hidden sources)
+  // Group by the player's own slug (exclude hidden sources). The slug stored on
+  // a ranking row is the slug of the uploaded name, which can differ from the
+  // player's (keon-sabb vs keon-sabb-2027), so it isn't used.
   const playerMap = new Map<string, RankingEntry>();
   for (const r of rows) {
     if (HIDDEN_SOURCES.has(r.source)) continue;
-    const p = r.players as unknown as { name: string; position: string | null; college: string | null; height: string | null; weight: string | null; eligibility: string | null };
-    if (!playerMap.has(r.slug)) {
-      playerMap.set(r.slug, {
+    const p = r.players as unknown as { slug: string; name: string; position: string | null; college: string | null; height: string | null; weight: string | null; eligibility: string | null };
+    if (!playerMap.has(p.slug)) {
+      playerMap.set(p.slug, {
         player: p.name,
         school: p.college,
         position: p.position,
@@ -354,10 +356,10 @@ export async function getRankings(): Promise<{ players: RankingEntry[]; source_d
         eligibility: p.eligibility,
         athletic_score: null,
         source_rankings: {},
-        slug: r.slug,
+        slug: p.slug,
       });
     }
-    const entry = playerMap.get(r.slug)!;
+    const entry = playerMap.get(p.slug)!;
     entry.source_rankings[r.source] = r.rank_value;
   }
 

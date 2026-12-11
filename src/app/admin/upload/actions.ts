@@ -2449,7 +2449,7 @@ async function importPFFBigBoard(
     const now = new Date().toISOString();
     await supabase
       .from("source_dates")
-      .upsert({ source: RANKING_SOURCE, source_type: "ranking", date: now }, { onConflict: "source,source_type" });
+      .upsert({ source: RANKING_SOURCE, source_type: "ranking", date: now, draft_year: caches.draftYear }, { onConflict: "source,source_type,draft_year" });
   }
 
   return result;
