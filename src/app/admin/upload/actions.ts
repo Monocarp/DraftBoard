@@ -2718,22 +2718,46 @@ export async function deleteSourceData(
     default: return { success: false, deleted: 0, error: "Unknown data type" };
   }
 
-  // Year-scoped tables (have draft_year column directly)
-  const yearScoped = table === "mock_picks" || table === "source_dates";
-
-  // Count first
-  let countQuery = supabase
-    .from(table)
-    .select("id", { count: "exact", head: true })
-    .eq("source", sourceName);
-  if (yearScoped) countQuery = (countQuery as any).eq("draft_year", draftYear);
-  const { count } = await countQuery;
-
-  let deleteQuery = supabase.from(table).delete().eq("source", sourceName);
-  if (yearScoped) deleteQuery = (deleteQuery as any).eq("draft_year", draftYear);
-  const { error } = await deleteQuery;
-
-  if (error) return { success: false, deleted: 0, error: error.message };
+  let count = 0;
+  if (table === "rankings") {
+    // Rankings have no draft_year column: scope through the class's players, or
+    // deleting a source on one class would wipe it from the other class too.
+    // The profile and position-board copies (player_rankings,
+    // positional_rankings) go with it, along with the source's date for the class.
+    let ids: string[];
+    try {
+      ids = await classPlayerIds(supabase, draftYear);
+    } catch (e) {
+      return { success: false, deleted: 0, error: e instanceof Error ? e.message : String(e) };
+    }
+    for (const tbl of ["rankings", "positional_rankings", "player_rankings"]) {
+      for (let i = 0; i < ids.length; i += 150) {
+        const { error, count: n } = await supabase
+          .from(tbl)
+          .delete({ count: "exact" })
+          .eq("source", sourceName)
+          .in("player_id", ids.slice(i, i + 150));
+        if (error) return { success: false, deleted: count, error: `${tbl}: ${error.message}` };
+        if (tbl === "rankings") count += n ?? 0;
+      }
+    }
+    const { error: dateError } = await supabase
+      .from("source_dates")
+      .delete()
+      .eq("source", sourceName)
+      .eq("source_type", "ranking")
+      .eq("draft_year", draftYear);
+    if (dateError) return { success: false, deleted: count, error: `source_dates: ${dateError.message}` };
+  } else {
+    // mock_picks and source_dates carry draft_year directly
+    const { error, count: n } = await supabase
+      .from(table)
+      .delete({ count: "exact" })
+      .eq("source", sourceName)
+      .eq("draft_year", draftYear);
+    if (error) return { success: false, deleted: 0, error: error.message };
+    count = n ?? 0;
+  }
 
   // If a mock source was deleted, recompute ADP from remaining mocks
   if (dataType === "mocks") {
@@ -2746,7 +2770,23 @@ export async function deleteSourceData(
   revalidatePath("/boards");
   revalidatePath("/players");
 
-  return { success: true, deleted: count ?? 0 };
+  return { success: true, deleted: count };
+}
+
+/** Every player id in one draft class, paged past PostgREST's 1000-row cap. */
+async function classPlayerIds(
+  supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
+  draftYear: number,
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("players").select("id").eq("draft_year", draftYear).order("id").range(from, from + 999);
+    if (error) throw new Error(`Loading the ${draftYear} class failed: ${error.message}`);
+    ids.push(...(data ?? []).map((r) => r.id as string));
+    if (!data || data.length < 1000) break;
+  }
+  return ids;
 }
 
 // ─── Get Existing Sources ───────────────────────────────────────────────────
@@ -2762,13 +2802,20 @@ export async function getExistingSources(dataType: DataType, draftYear: number =
     default: return [];
   }
 
-  const yearScoped = table === "mock_picks" || table === "source_dates";
-  let query = supabase.from(table).select("source").limit(1000);
-  if (yearScoped) query = (query as any).eq("draft_year", draftYear);
-  const { data } = await query;
-
-  if (!data) return [];
-
-  const sources = [...new Set(data.map((r: { source: string }) => r.source))];
-  return sources.sort();
+  // Page through every row: a single select stops at 1000 rows, which left
+  // ranking sources out of the list. Rankings are scoped to the class through
+  // its players; the other two tables carry draft_year.
+  const classIds = table === "rankings" ? new Set(await classPlayerIds(supabase, draftYear)) : null;
+  const sources = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    let query = supabase.from(table).select(classIds ? "source, player_id" : "source").order("id").range(from, from + 999);
+    if (!classIds) query = query.eq("draft_year", draftYear);
+    const { data, error } = await query;
+    if (error || !data) break;
+    for (const r of data as unknown as { source: string; player_id?: string }[]) {
+      if (!classIds || (r.player_id && classIds.has(r.player_id))) sources.add(r.source);
+    }
+    if (data.length < 1000) break;
+  }
+  return [...sources].sort();
 }

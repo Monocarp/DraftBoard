@@ -76,14 +76,6 @@ export async function getPendingSeedData(): Promise<PendingSeedData> {
   return { pending, players: allPlayers, pendingCount: pending.length };
 }
 
-export async function getPendingSeedCount(): Promise<number> {
-  const db = createServiceClient();
-  const { count } = await db
-    .from("pending_seed_players")
-    .select("id", { count: "exact", head: true });
-  return count ?? 0;
-}
-
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
 /**

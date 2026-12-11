@@ -396,15 +396,25 @@ export async function mergeDuplicatePlayers(
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!user || !adminEmail || user.email !== adminEmail) throw new Error("Unauthorized");
 
-  // Move player_id-keyed rows
+  // Move player_id-keyed rows. A failed move (e.g. both players have a row from
+  // the same source) stops the merge, so the duplicate is never deleted with
+  // its data still attached.
+  const failures: string[] = [];
   for (const t of PLAYER_ID_TABLES) {
-    await supabase.from(t).update({ player_id: keepId }).eq("player_id", deleteId);
+    const { error: moveError } = await supabase.from(t).update({ player_id: keepId }).eq("player_id", deleteId);
+    if (moveError) failures.push(`${t}: ${moveError.message}`);
   }
 
   // Ranking rows also carry a slug; move them by player id (a stored slug can
   // belong to a same-named player in another class).
   for (const t of ["rankings", "positional_rankings"] as const) {
-    await supabase.from(t).update({ player_id: keepId, slug: keepSlug }).eq("player_id", deleteId);
+    const { error: moveError } = await supabase.from(t).update({ player_id: keepId, slug: keepSlug }).eq("player_id", deleteId);
+    if (moveError) failures.push(`${t}: ${moveError.message}`);
+  }
+
+  if (failures.length > 0) {
+    revalidatePath("/admin/cleanup");
+    return { error: `Not deleted, some data could not be moved: ${failures.join("; ")}` };
   }
 
   // Delete the duplicate player record

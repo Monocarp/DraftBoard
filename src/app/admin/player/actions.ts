@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { normalizePosition as canonicalPosition } from "@/lib/types";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -82,7 +82,7 @@ export async function savePlayer(formData: FormData) {
 
   // Verify auth
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const playerId = formData.get("playerId") as string | null;
   const isNew = !playerId;
@@ -220,7 +220,7 @@ export async function deletePlayer(playerId: string, slug: string) {
   const supabase = await createSupabaseServer();
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Delete related data first (cascading in order)
   await supabase.from("board_entries").delete().eq("player_id", playerId);
@@ -262,7 +262,7 @@ export async function createProfile(
   const supabase = await createSupabaseServer();
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Fetch the player
   const { data: player, error: fetchErr } = await supabase

@@ -234,9 +234,24 @@ export function CorrectionsManager({
 
         {auditResult && (
           <div className="mt-4 space-y-3">
+            {auditResult.skipped.length > 0 && (
+              <div className="rounded-lg border border-[#2a3a4e] bg-[#141e2e] px-4 py-3">
+                <p className="text-sm text-gray-300 font-medium">
+                  Not merged: {auditResult.skipped.length} correction{auditResult.skipped.length > 1 ? "s" : ""} name a different real player
+                </p>
+                <div className="mt-2 space-y-1">
+                  {auditResult.skipped.map((s, i) => (
+                    <p key={i} className="text-xs text-gray-400">
+                      <span className="font-mono text-gray-300">{s.variantName}</span> ({s.variantInfo}) →{" "}
+                      <span className="font-mono text-gray-300">{s.canonicalName}</span> ({s.canonicalInfo}): {s.reason}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
             {auditResult.duplicates.length === 0 ? (
               <div className="rounded-lg bg-green-500/10 border border-green-500/20 px-4 py-3 text-sm text-green-400">
-                ✓ No duplicates found — all corrections are clean.
+                ✓ No duplicates to merge.
               </div>
             ) : (
               <>
@@ -251,8 +266,10 @@ export function CorrectionsManager({
                     <div key={i} className="rounded-lg border border-[#2a3a4e] bg-[#141e2e] p-3">
                       <div className="flex items-center gap-2 text-sm">
                         <span className="text-red-400 font-mono">{dup.variantName}</span>
+                        <span className="text-xs text-gray-500">{dup.variantInfo}</span>
                         <span className="text-gray-600">→</span>
                         <span className="text-green-400 font-mono">{dup.canonicalName}</span>
+                        <span className="text-xs text-gray-500">{dup.canonicalInfo}</span>
                       </div>
                       {dup.details.length > 0 ? (
                         <div className="mt-1.5 flex flex-wrap gap-2">

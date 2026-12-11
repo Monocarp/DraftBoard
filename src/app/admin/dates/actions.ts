@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
 export interface SourceDate {
@@ -28,7 +28,7 @@ export async function updateSourceDate(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { error } = await supabase
     .from("source_dates")
@@ -50,7 +50,7 @@ export async function addSourceDate(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { error } = await supabase
     .from("source_dates")
@@ -72,7 +72,7 @@ export async function deleteSourceDate(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { error } = await supabase
     .from("source_dates")

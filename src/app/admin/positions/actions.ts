@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { normalizePosition } from "@/lib/types";
 import { revalidatePath } from "next/cache";
 
@@ -35,7 +35,7 @@ export interface PositionAuditResult {
 export async function auditPositions(): Promise<PositionAuditResult> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { data: players, error } = await supabase
     .from("players")
@@ -97,7 +97,7 @@ export async function fixPosition(
 ): Promise<{ success: boolean; updated: number; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Find all players with this raw position
   const { data: players, error: fetchErr } = await supabase
@@ -131,7 +131,7 @@ export async function fixAllPositions(): Promise<{
 }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const audit = await auditPositions();
   let fixed = 0;

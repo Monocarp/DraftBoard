@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@ export interface NameCorrection {
 export async function ensureCorrectionsTable(): Promise<{ exists: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Try a simple select — if the table exists, this works
   const { error } = await supabase
@@ -69,7 +69,7 @@ export async function addCorrection(
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { error } = await supabase
     .from("name_corrections")
@@ -90,7 +90,7 @@ export async function addCorrection(
 export async function deleteCorrection(id: string): Promise<{ success: boolean; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { error } = await supabase
     .from("name_corrections")
@@ -108,7 +108,7 @@ export async function bulkAddCorrections(
 ): Promise<{ inserted: number; skipped: number; errors: string[] }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   let inserted = 0;
   let skipped = 0;
@@ -171,14 +171,27 @@ export interface AuditDuplicate {
   canonicalName: string;
   canonicalSlug: string;
   canonicalId: string;
+  /** "LB, Texas Tech, 2027" */
+  variantInfo: string;
+  canonicalInfo: string;
   /** How many data rows reference the variant player across all tables */
   rowsToMove: number;
   /** Breakdown by table */
   details: { table: string; count: number }[];
 }
 
+/** A correction whose variant slug belongs to a different real player. */
+export interface AuditSkipped {
+  variantName: string;
+  variantInfo: string;
+  canonicalName: string;
+  canonicalInfo: string;
+  reason: string;
+}
+
 export interface AuditResult {
   duplicates: AuditDuplicate[];
+  skipped: AuditSkipped[];
   totalRowsToMove: number;
 }
 
@@ -193,9 +206,34 @@ const DATA_TABLES_BY_PLAYER_ID = [
   "player_comps",
   "projected_rounds",
   "commentary",
+  "media_links",
+  "injury_history",
+  "ages",
+  "podcast_extracts",
 ] as const;
 
-const DATA_TABLES_BY_SLUG = ["rankings", "positional_rankings"] as const;
+const DATA_TABLES_BY_SLUG = ["rankings", "positional_rankings", "podcast_extracts"] as const;
+
+interface AuditPlayer { id: string; name: string; slug: string; draft_year: number | null; position: string | null; college: string | null }
+
+function playerInfo(p: AuditPlayer): string {
+  return [p.position, p.college, p.draft_year].filter((x) => x != null && x !== "").join(", ");
+}
+
+/**
+ * Why two players with the same name must not be merged, or null when they look
+ * like one person. Different classes are always different records (a player who
+ * stayed in school is kept once per class), and a different position AND a
+ * different school means two people who share a name (Ben Roberts LB / DT).
+ */
+function mergeBlocker(v: AuditPlayer, c: AuditPlayer): string | null {
+  if (v.draft_year !== c.draft_year) return `different classes (${v.draft_year} vs ${c.draft_year})`;
+  const norm = (s: string | null) => (s ?? "").trim().toLowerCase();
+  const posDiffers = !!v.position && !!c.position && norm(v.position) !== norm(c.position);
+  const schoolDiffers = !!v.college && !!c.college && norm(v.college) !== norm(c.college);
+  if (posDiffers && schoolDiffers) return "different position and school";
+  return null;
+}
 
 /**
  * Scan all corrections for duplicate player records that need merging.
@@ -203,10 +241,11 @@ const DATA_TABLES_BY_SLUG = ["rankings", "positional_rankings"] as const;
 export async function auditCorrections(): Promise<AuditResult> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const corrections = await getCorrections();
   const duplicates: AuditDuplicate[] = [];
+  const skipped: AuditSkipped[] = [];
 
   for (const c of corrections) {
     const variantSlug = toSlug(c.variant_name);
@@ -214,20 +253,31 @@ export async function auditCorrections(): Promise<AuditResult> {
     if (variantSlug === canonicalSlug) continue;
 
     // Check if both players exist
+    const cols = "id, name, slug, draft_year, position, college";
     const { data: vPlayers } = await supabase
       .from("players")
-      .select("id, name, slug")
+      .select(cols)
       .eq("slug", variantSlug)
       .limit(1);
     const { data: cPlayers } = await supabase
       .from("players")
-      .select("id, name, slug")
+      .select(cols)
       .eq("slug", canonicalSlug)
       .limit(1);
 
-    const vp = vPlayers?.[0];
-    const cp = cPlayers?.[0];
+    const vp = vPlayers?.[0] as AuditPlayer | undefined;
+    const cp = cPlayers?.[0] as AuditPlayer | undefined;
     if (!vp || !cp || vp.id === cp.id) continue;
+
+    const blocker = mergeBlocker(vp, cp);
+    if (blocker) {
+      skipped.push({
+        variantName: vp.name, variantInfo: playerInfo(vp),
+        canonicalName: cp.name, canonicalInfo: playerInfo(cp),
+        reason: blocker,
+      });
+      continue;
+    }
 
     // Count data rows on the variant player
     const details: { table: string; count: number }[] = [];
@@ -251,6 +301,8 @@ export async function auditCorrections(): Promise<AuditResult> {
       canonicalName: cp.name,
       canonicalSlug,
       canonicalId: cp.id,
+      variantInfo: playerInfo(vp),
+      canonicalInfo: playerInfo(cp),
       rowsToMove,
       details,
     });
@@ -258,6 +310,7 @@ export async function auditCorrections(): Promise<AuditResult> {
 
   return {
     duplicates,
+    skipped,
     totalRowsToMove: duplicates.reduce((sum, d) => sum + d.rowsToMove, 0),
   };
 }
@@ -272,11 +325,14 @@ export interface MergeResult {
 /**
  * Merge all duplicate players found by audit.
  * Moves all data from variant player to canonical player, then deletes variant.
+ * Pairs the audit flags as different people (see mergeBlocker) are never merged.
+ * If any move fails (e.g. both records have a row from the same source), that
+ * variant is kept rather than deleted with its data still attached.
  */
 export async function mergeAllDuplicates(): Promise<MergeResult> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const audit = await auditCorrections();
   const result: MergeResult = { merged: 0, moved: 0, deleted: 0, errors: [] };
@@ -284,11 +340,16 @@ export async function mergeAllDuplicates(): Promise<MergeResult> {
   for (const dup of audit.duplicates) {
     try {
       // Move all player_id references from variant to canonical
+      const failures: string[] = [];
       for (const tbl of DATA_TABLES_BY_PLAYER_ID) {
-        const { count } = await supabase
+        const { count, error: countError } = await supabase
           .from(tbl)
           .select("id", { count: "exact", head: true })
           .eq("player_id", dup.variantId);
+        if (countError) {
+          failures.push(`${tbl}: ${countError.message}`);
+          continue;
+        }
 
         if (count && count > 0) {
           const { error } = await supabase
@@ -296,22 +357,28 @@ export async function mergeAllDuplicates(): Promise<MergeResult> {
             .update({ player_id: dup.canonicalId })
             .eq("player_id", dup.variantId);
           if (error) {
-            result.errors.push(`${tbl}: ${error.message}`);
+            failures.push(`${tbl}: ${error.message}`);
           } else {
             result.moved += count;
           }
         }
       }
 
-      // Update slug references too
+      // Rows that came over still carry the variant's slug
       for (const tbl of DATA_TABLES_BY_SLUG) {
         const { error } = await supabase
           .from(tbl)
           .update({ slug: dup.canonicalSlug })
+          .eq("player_id", dup.canonicalId)
           .eq("slug", dup.variantSlug);
-        if (error) {
-          result.errors.push(`${tbl} slug update: ${error.message}`);
-        }
+        if (error) failures.push(`${tbl} slug update: ${error.message}`);
+      }
+
+      if (failures.length > 0) {
+        result.errors.push(
+          `${dup.variantName} (${dup.variantSlug}) kept, not deleted: ${failures.join("; ")}`,
+        );
+        continue;
       }
 
       // Delete the variant player record
@@ -322,10 +389,9 @@ export async function mergeAllDuplicates(): Promise<MergeResult> {
 
       if (delError) {
         result.errors.push(`Delete player ${dup.variantName}: ${delError.message}`);
-      } else {
-        result.deleted++;
+        continue;
       }
-
+      result.deleted++;
       result.merged++;
     } catch (err) {
       result.errors.push(`${dup.variantName}: ${String(err)}`);

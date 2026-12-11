@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ const BIO_FIELDS = [
 export async function getSourcePriorities(): Promise<SourcePriorityEntry[]> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Fetch bio_sources for all players that have it
   const PAGE = 1000;
@@ -125,7 +125,7 @@ export async function updateSourcePriority(
 ): Promise<{ success: boolean; updated: number; error?: string }> {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Fetch all players that have this source in bio_sources
   const PAGE = 1000;

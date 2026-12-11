@@ -407,7 +407,7 @@ export function UploadManager() {
     try {
       const res = await deleteSourceData(dataType, src, draftYear);
       if (res.success) {
-        setDeleteResult(`Deleted ${res.deleted} entries for "${src}".`);
+        setDeleteResult(`Deleted ${res.deleted} entries for "${src}" from the ${draftYear} class.`);
         setDeleteConfirm(null);
         await loadSources(dataType);
       } else {

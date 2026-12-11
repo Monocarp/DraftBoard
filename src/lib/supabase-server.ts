@@ -26,3 +26,12 @@ export async function createSupabaseServer() {
     }
   );
 }
+
+/**
+ * True only for the site admin (the ADMIN_EMAIL account). Anyone can register,
+ * so admin server actions must check this, not just that someone is signed in.
+ */
+export function isAdminUser<T extends { email?: string | null }>(user: T | null | undefined): user is T {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  return !!user && !!adminEmail && user.email === adminEmail;
+}

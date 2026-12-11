@@ -419,11 +419,18 @@ function isoToDisplay(iso: string): string {
   return `${parseInt(m, 10)}/${parseInt(d, 10)}/${y}`;
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", quot: '"', apos: "'", lt: "<", gt: ">",
+  rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"', ndash: "\u2013", mdash: "\u2014", hellip: "\u2026",
+};
+
+/** Decode HTML entities once (&amp; last, so "&amp;#8217;" stays literal). */
 function decodeEntities(s: string): string {
   return s
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(parseInt(n, 10)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCharCode(parseInt(n, 16)))
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(parseInt(n, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? m)
+    .replace(/&amp;/g, "&")
     .replace(/[\u2018\u2019]/g, "'");
 }
 
@@ -517,9 +524,12 @@ function normalizeCompName(name: string): string {
   }).join(" ");
 }
 
-/** Strip HTML tags from a string */
+/**
+ * Strip HTML tags and decode entities, so names and scouting text come out as
+ * plain text ("Ja'Bril", "Texas A&M") rather than "Ja&#x2019;Bril".
+ */
 function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 /**

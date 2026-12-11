@@ -1,6 +1,6 @@
 "use server";
 
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
 // ─── Big Board Actions ──────────────────────────────────────────────────────
@@ -11,7 +11,7 @@ export async function reorderBoard(
 ) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Update ranks based on array order
   const updates = orderedEntryIds.map((id, index) =>
@@ -34,7 +34,7 @@ export async function addPlayerToBoard(
 ) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Get the player ID from slug
   const { data: player } = await supabase
@@ -85,7 +85,7 @@ export async function addPlayerToBoard(
 export async function removePlayerFromBoard(entryId: string) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   // Get the entry to know the board type and rank for re-ranking
   const { data: entry } = await supabase
@@ -125,7 +125,7 @@ export async function reorderPositionBoard(
 ) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const updates = orderedEntryIds.map((id, index) =>
     supabase
@@ -147,7 +147,7 @@ export async function addPlayerToPositionBoard(
 ) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { data: player } = await supabase
     .from("players")
@@ -204,7 +204,7 @@ export async function addPlayerToPositionBoard(
 export async function removePlayerFromPositionBoard(entryId: string) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   const { data: entry } = await supabase
     .from("position_board_entries")
@@ -239,7 +239,7 @@ export async function removePlayerFromPositionBoard(entryId: string) {
 export async function searchPlayers(query: string) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Unauthorized");
+  if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   if (!query || query.length < 2) return [];
 

@@ -623,12 +623,15 @@ export async function getProfileCount(): Promise<number> {
 // ─── User Boards ────────────────────────────────────────────────────────────
 
 export async function getUserBoard(userId: string): Promise<BoardPlayer[]> {
-  // Must use session-aware client so RLS auth.uid() matches
+  // Must use session-aware client so RLS auth.uid() matches.
+  // A user has one board per class: show only the active class's players.
   const sb = await createSupabaseServer();
+  const year = await getActiveDraftYear();
   const { data: rows, error } = await sb
     .from("user_boards")
-    .select("id, rank, players(slug, name, position, college)")
+    .select("id, rank, players!inner(slug, name, position, college, draft_year)")
     .eq("user_id", userId)
+    .eq("players.draft_year", year)
     .order("rank");
 
   if (error) {
@@ -651,12 +654,15 @@ export async function getUserBoard(userId: string): Promise<BoardPlayer[]> {
 export async function getUserPositionRanks(
   userId: string,
 ): Promise<Record<string, Array<{ player_id: string; slug: string; rank: number }>>> {
-  // Must use session-aware client so RLS auth.uid() matches
+  // Must use session-aware client so RLS auth.uid() matches.
+  // Only the active class's players.
   const sb = await createSupabaseServer();
+  const year = await getActiveDraftYear();
   const { data: rows, error } = await sb
     .from("user_position_ranks")
-    .select("player_id, position_group, rank, players(slug)")
+    .select("player_id, position_group, rank, players!inner(slug, draft_year)")
     .eq("user_id", userId)
+    .eq("players.draft_year", year)
     .order("rank");
 
   if (error) {
