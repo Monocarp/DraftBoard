@@ -207,6 +207,8 @@ src/
         │   └── page.tsx, actions.ts, PodcastsManager.tsx, EpisodesTab.tsx, ReviewTab.tsx, ReconcileTab.tsx
         ├── draftbuzz/            # DraftBuzz collector: run codes, collection report, import
         │   └── page.tsx, actions.ts, DraftBuzzManager.tsx
+        ├── pff-board/            # PFF Big Board collector: run codes, match review, import (adds missing players)
+        │   └── page.tsx, actions.ts, PffBoardManager.tsx
         └── updates/              # Site update log
             └── page.tsx, actions.ts, UpdatesManager.tsx
 ```
@@ -282,6 +284,8 @@ Every player has exactly one row. The `overview` column gates public visibility.
 | `draftbuzz_runs` | id, code_hash, draft_year, status, expires_at, manifest, profiles_expected/received, import_result | DraftBuzz collection runs (`collecting` → `collected` → `imported`). Run code stored only as SHA-256. RLS on, service role only |
 | `draftbuzz_profiles` | id, run_id, url, list_code, data (raw parse), import_status, import_note | Staged DraftBuzz profiles; nothing touches `players` until imported. RLS on, service role only |
 | `pff_sync_runs` | id, draft_year, tasks (per report+season fetch state), status, error, result | PFF API sync runs (`fetching` → `ready` → `applied`). RLS on, service role only |
+| `pff_board_runs` | id, code_hash, draft_year, status (collecting/collected/imported), expires_at, manifest (ranked board list), board_updated_at, players_expected/received, import_result | One PFF Big Board collector run. RLS on, service role only |
+| `pff_board_profiles` | id, run_id, pff_id, rank, data (board entry + modal `deep_analysis`/`traits`), player_id, import_status, import_note | Staged PFF Big Board players; nothing touches `players` until imported. RLS on, service role only |
 | `pff_sync_rows` | id, run_id, report, season, player_id, pff_player_id, pff_name, match_kind, data | PFF report rows matched to board players, staged until the run is applied (then deleted). RLS on, service role only |
 | `unmatched_commentary` | id, slug, name, source, episode_title, episode_date, episode_guid, text | Podcast mentions of players not on the board; resolved in `/admin/podcasts` → Reconcile |
 
@@ -544,7 +548,7 @@ Pulls the same data from PFF's Premium Stats Pro API (`https://api.pff.com`, con
 - **Review** — preview lists matches needing a look (suffix/fuzzy), board players not found, ambiguous names. "Not this player" drops a match from the run.
 - **Apply** — labels match the spreadsheet import (`PFF_POSITION_COLUMNS`), plus `"<season> Grade"` for 3 seasons; alignments `{ "<season>": n, career: n }`. Percentiles within position template across the synced players. Merges into existing `pff_scores` / `alignments`, sets `players.pff_id`.
 - Not available from the API (left out): RB zone/gap rushing grades, WR elusiveness, TD/INT ratios, QB intermediate/deep grades and deep/screen yards, WR/TE deep yards (`passing-depth` / `receiving-depth` returned 500/504 when built).
-- Big Board scouting text (Summary, Pros/Cons, Bottom Line, Player Comp) is not in the API — still the "PFF Big Board" upload.
+- Big Board ranks and scouting text (Summary, Pros/Cons, Bottom Line, Player Comp) are not in the API — use the PFF Big Board collector (below) or the "PFF Big Board" upload.
 
 ### College Name Normalization
 
@@ -838,6 +842,7 @@ Every public route has `error.tsx` (retry boundary) and `loading.tsx` (skeleton 
 | `/admin/walter-football` | Trigger Walter Football scraper |
 | `/admin/podcasts` | Podcast pipeline (replaces the old local `podcast_pipeline/` Python + Streamlit app): transcribe episodes, review/publish extracts, reconcile unmatched names (badge count) |
 | `/admin/draftbuzz` | DraftBuzz collector (replaces `Site Data Procurement/DraftBuzz_Selenium.py`): bookmarklet, run codes, data-quality report, import |
+| `/admin/pff-board` | PFF Big Board collector (replaces `Site Data Procurement/PFF_Com.py`): bookmarklet, run codes, match review, import; adds PFF board players missing from the class |
 | `/admin/pff` | PFF API sync: fetch NCAA reports for a draft class, review name matches, apply grades/stats/alignments (replaces the PFF_Stats spreadsheet upload) |
 | `/admin/updates` | Site update log entries |
 | `/admin/colors` | Static color system visual reference |
@@ -1079,6 +1084,15 @@ npm run dev       # http://localhost:3000
 5. Why a bookmarklet: DraftBuzz sits behind Cloudflare, which challenges any server/non-browser request (verified HTTP 403 `cf-mitigated: challenge`). The collector never solves challenges; it stops and asks you to.
 6. Code: `public/draftbuzz-collector.js` (browser: label-based parsing, sends labels as shown) · `src/lib/draftbuzz/mapping.ts` (label → importer column, position group, report) · `src/lib/draftbuzz/importStep.ts` (import orchestration) · `src/app/api/draftbuzz/collect/route.ts` (CORS: nfldraftbuzz.com only). If DraftBuzz renames a grade label, the report flags it and the fix is one line in `GRADE_HEADERS`.
 7. Known data quirk (pre-existing, unchanged): DraftBuzz ages are years.months ("21.10" = 21 y 10 m) but are stored as decimals.
+
+### Collect PFF's Big Board
+1. `/admin/pff-board` → drag the **PFF Big Board collector** button to the bookmarks bar (once). Requires `supabase/migrations/20261212_pff_board_collector.sql`.
+2. **Create run code** for the class (codes last 24 h, shown once).
+3. Open pff.com/draft/big-board **signed in to PFF+**, click the bookmark, paste the code. It makes the same requests the page makes: `/api/college/big_board?season=YYYY&version=5` (ranked list, ~330 players) then `/api/college/big_board/player?player_id=N&season=YYYY` per player (the modal: `deep_analysis`, `traits`), ~0.7 s apart, posting to `/api/pff-board/collect` (CORS: pff.com only). ~5 min; re-click with the same code to resume. If most premium fields come back locked it stops and asks (signed out ⇒ no scouting reports).
+4. Back on the admin page: review scouting fill rates, the PFF field keys seen, matches, and names that exist in another class → **Import**. Matching = the PFF API sync matcher (`lib/pff/match.ts`). With "Add the N new players" (default on), PFF players not in the class are created first (slug from name, "-YYYY" suffix if the slug belongs to another class, `pff_id` saved); ambiguous names are never created. Each player then goes through `importData("pff_big_board", …)` — PFF rank, bio (pff, priority 4), "PFF" commentary (Bottom Line / Summary / Pros / Cons / Player Comp), PFF comp.
+5. Scouting field names in `deep_analysis` are matched by meaning (`src/lib/pffBoard/mapping.ts` `SLOT_PATTERNS`), because the exact keys are only visible to subscribers — after the first signed-in run, check "Fields PFF sent" on the report and tighten the patterns if a section is missing. The board's own short blurb (`ranking_analysis`) is the Summary when the modal has none, otherwise the Bottom Line.
+6. Older PFF ranks for board players who dropped off PFF's board are left as they are (the report counts them).
+7. Code: `public/pff-board-collector.js` · `src/lib/pffBoard/mapping.ts` · `src/lib/pffBoard/importStep.ts` · `src/app/api/pff-board/collect/route.ts` · `src/app/admin/pff-board/`.
 
 ### Process podcast episodes (First Draft, NFL Stock Exchange, McShay Show)
 1. `/admin/podcasts` → **Episodes** → **Process** on a new episode. Runs as short resumable steps: transcription (audio fetched in overlapping byte ranges, no ffmpeg), player discovery, then per-player extraction + GM filter. Stopping or closing the tab keeps progress; **Resume** continues.
