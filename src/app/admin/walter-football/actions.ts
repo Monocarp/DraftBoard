@@ -3,6 +3,7 @@
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 import { buildCaches, resolvePlayerId, type ImportCaches } from "../upload/actions";
+import { PREVIEW_SECTION, RANKING_SECTIONS } from "@/lib/walterRankings/importStep";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 // NOTE: this module is "use server" — it may only export async functions and
@@ -315,15 +316,26 @@ export async function importWFProfiles(
       // ── Upsert commentary ─────────────────────────────────────────────
       const sections: { title: string; text: string }[] = [];
       // A "Prospect Preview" is one paragraph, not a report: say so on the profile.
-      if (summary)     sections.push({ title: reportKind(html) === "preview" ? "Prospect Preview" : "Overview", text: summary });
+      if (summary)     sections.push({ title: reportKind(html) === "preview" ? PREVIEW_SECTION : "Overview", text: summary });
       if (strengths)   sections.push({ title: "Strengths",    text: strengths });
       if (weaknesses)  sections.push({ title: "Weaknesses",   text: weaknesses });
       // Keep the full comp sentence as prose, but only when it was a real comparison.
       if (compName)    sections.push({ title: "Player Comp",  text: playerComp });
 
       if (sections.length > 0) {
+        // The rankings import's "Big Board" / "Position Rankings" sections share
+        // this row: keep them. Its position-page note is the newer copy of a
+        // preview's paragraph, so a preview adds nothing once that is in.
+        const { data: prior } = await supabase.from("commentary").select("sections").eq("player_id", playerId).eq("source", SOURCE);
+        const kept = (prior ?? []).flatMap((r) => (r.sections ?? []) as { title: string; text: string }[])
+          .filter((s) => (RANKING_SECTIONS as readonly string[]).includes(s.title));
+        const mine = kept.some((s) => s.title === "Position Rankings")
+          ? sections.filter((s) => s.title !== PREVIEW_SECTION)
+          : sections;
         await supabase.from("commentary").delete().eq("player_id", playerId).eq("source", SOURCE);
-        await supabase.from("commentary").insert({ player_id: playerId, source: SOURCE, sections });
+        if (mine.length + kept.length > 0) {
+          await supabase.from("commentary").insert({ player_id: playerId, source: SOURCE, sections: [...mine, ...kept] });
+        }
       }
 
       result.imported++;

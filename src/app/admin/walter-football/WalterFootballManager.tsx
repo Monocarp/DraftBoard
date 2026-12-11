@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { WFRankingsPanel } from "./WFRankingsPanel";
 import { fetchWFPlayerList, importWFProfiles, previewWFProfile, type WFPlayerEntry, type WFImportResult, type WFProfilePreview } from "./actions";
 
 /** Draft classes the WF index currently publishes reports for. Newest first. */
@@ -154,6 +155,8 @@ export function WalterFootballManager() {
           prospects you want to update.
         </p>
       </div>
+
+      <WFRankingsPanel draftYear={draftYear} />
 
       {/* Fetch error */}
       {fetchError && (

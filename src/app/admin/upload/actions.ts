@@ -2291,7 +2291,16 @@ async function importBioData(
 
     if (!playerName?.trim()) { result.skipped++; continue; }
 
-    const playerId = await resolvePlayerId(supabase, caches, playerName, {
+    // A caller that already matched the player (the Walter Football rankings
+    // import) passes its id, so same-name players can't be mixed up.
+    const givenId = mapping["player_id"] ? row[mapping["player_id"]]?.trim() : undefined;
+    const given = givenId ? caches.playerCache.find((p) => p.id === givenId) : undefined;
+    if (givenId && !given) {
+      result.errors.push(`Row ${i + 1}: Player "${playerName}" is not on the ${caches.draftYear} board`);
+      result.skipped++;
+      continue;
+    }
+    const playerId = given?.id ?? await resolvePlayerId(supabase, caches, playerName, {
       position: mapping["position"] ? row[mapping["position"]] : undefined,
       college: mapping["college"] ? row[mapping["college"]] : undefined,
     });
