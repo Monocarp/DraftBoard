@@ -6,6 +6,9 @@ import { fetchWFPlayerList, importWFProfiles, previewWFProfile, type WFPlayerEnt
 /** Draft classes the WF index currently publishes reports for. Newest first. */
 const WF_DRAFT_YEARS = [2027, 2026];
 
+/** Reports per server call: each one is a page fetch plus a few writes. */
+const IMPORT_BATCH = 10;
+
 export function WalterFootballManager() {
   const [cutoff, setCutoff] = useState("2025-10-01");
   const [draftYear, setDraftYear] = useState<number>(WF_DRAFT_YEARS[0]);
@@ -18,6 +21,7 @@ export function WalterFootballManager() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<WFProfilePreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [importDone, setImportDone] = useState(0);
 
   async function handleFetch() {
     setFetching(true);
@@ -44,20 +48,28 @@ export function WalterFootballManager() {
     if (!players || players.length === 0) return;
     setImporting(true);
     setImportResult(null);
-    try {
-      const res = await importWFProfiles(players);
-      setImportResult(res);
-    } catch (e) {
-      setImportResult({
-        success: false,
-        imported: 0,
-        skipped: 0,
-        unmatched: [],
-        errors: [e instanceof Error ? e.message : "Import failed"],
-      });
-    } finally {
-      setImporting(false);
+    setImportDone(0);
+    // In batches, so 50+ reports can't run one server call past its time limit,
+    // and a failed batch doesn't lose the ones before it.
+    const total: WFImportResult = { success: true, imported: 0, skipped: 0, unmatched: [], errors: [] };
+    for (let i = 0; i < players.length; i += IMPORT_BATCH) {
+      const batch = players.slice(i, i + IMPORT_BATCH);
+      try {
+        const res = await importWFProfiles(batch);
+        total.imported += res.imported;
+        total.skipped += res.skipped;
+        total.unmatched.push(...res.unmatched);
+        total.errors.push(...res.errors);
+        if (!res.success) total.success = false;
+      } catch (e) {
+        total.success = false;
+        total.skipped += batch.length;
+        total.errors.push(`Reports ${i + 1}–${i + batch.length}: ${e instanceof Error ? e.message : "Import failed"}`);
+      }
+      setImportDone(Math.min(i + IMPORT_BATCH, players.length));
     }
+    setImportResult(total);
+    setImporting(false);
   }
 
   async function handlePreview(url: string) {
@@ -125,7 +137,7 @@ export function WalterFootballManager() {
               className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
             >
               {importing
-                ? `Importing… (${players.length} profiles)`
+                ? `Importing… ${importDone} of ${players.length}`
                 : `2. Import ${players.length} Profiles`}
             </button>
           )}
@@ -205,6 +217,12 @@ export function WalterFootballManager() {
             {players.length === 0
               ? `No ${draftYear} profiles found on or after ${cutoff}.`
               : `${players.length} profiles in the ${draftYear} class — updated on or after ${cutoff}`}
+            {players.some((p) => p.kind) && (
+              <span className="text-gray-500">
+                {" · "}{players.filter((p) => p.kind === "report").length} full reports,{" "}
+                {players.filter((p) => p.kind === "preview").length} prospect previews (one paragraph each)
+              </span>
+            )}
           </p>
 
           {players.length > 0 && (
@@ -226,6 +244,7 @@ export function WalterFootballManager() {
                         className="text-sm text-white hover:text-orange-400 truncate"
                       >
                         {p.name}
+                        {p.kind === "preview" && <span className="ml-2 text-[10px] uppercase tracking-wide text-gray-500">preview</span>}
                       </a>
                       <span className="text-xs text-gray-400 whitespace-nowrap pr-1">{p.position}</span>
                       <span className="text-xs text-gray-500 whitespace-nowrap pr-1">{p.school}</span>

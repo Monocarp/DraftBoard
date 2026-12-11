@@ -1,5 +1,8 @@
 import { WalterFootballManager } from "./WalterFootballManager";
 
+// Each import call fetches up to 10 report pages; give it room.
+export const maxDuration = 300;
+
 export default function WalterFootballPage() {
   return (
     <div>

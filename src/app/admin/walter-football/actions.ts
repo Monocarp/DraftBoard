@@ -15,6 +15,8 @@ export interface WFPlayerEntry {
   url: string;
   last_updated: string;
   last_updated_date: string; // ISO "2026-03-15" for easy comparison
+  /** From the site's post body: a full report or a one-paragraph "Prospect Preview". Unknown for index-only entries. */
+  kind?: "report" | "preview";
   draft_year: number;        // parsed from the report URL — drives cache scoping
 }
 
@@ -72,6 +74,7 @@ export async function fetchWFPlayerList(
     let filteredOut = 0;
     let wrongYear = 0;
     const yearTally: Record<string, number> = {};
+    const indexEntries = new Map<string, { name: string; position: string; school: string }>();
 
     while ((match = boldRegex.exec(searchHtml)) !== null) {
       totalMatches++;
@@ -110,6 +113,7 @@ export async function fetchWFPlayerList(
         : `https://walterfootball.com${href}`;
 
       const last_updated_date = parseDateToISO(rawDate);
+      indexEntries.set(reportKey(url), { name, position, school });
 
       // Filter by cutoff
       if (cutoffDate && last_updated_date && last_updated_date < cutoffDate) {
@@ -125,9 +129,55 @@ export async function fetchWFPlayerList(
     }
 
     const tally = Object.entries(yearTally).sort().map(([y, n]) => `${y}:${n}`).join(" ");
-    console.log(`[WF] matches=${totalMatches} byYear=[${tally}] wrongYear=${wrongYear} beforeCutoff=${filteredOut} kept=${players.length}`);
+    const fromIndex = players.length;
 
-    const debug = `HTTP OK · ${totalMatches} reports on index · by year [${tally}] · ${wrongYear} other classes skipped · ${filteredOut} before cutoff · ${players.length} kept for ${draftYear}`;
+    // The index is a hand-kept list that lags behind: new reports are published
+    // as WordPress posts and reach it weeks later, if ever (Dec 2026: 35 of the
+    // 2027 reports on the index, 50 published since Oct 1). The site's public
+    // WordPress API lists the posts themselves, with their last-edit dates.
+    let apiNote: string;
+    try {
+      const posts = await fetchWPReports(draftYear, cutoffDate);
+      const byUrl = new Map(players.map((p) => [reportKey(p.url), p]));
+      let added = 0, redated = 0;
+      for (const post of posts) {
+        const known = byUrl.get(reportKey(post.url));
+        if (known) {
+          known.kind = post.kind;
+          if (!known.position) known.position = post.position;
+          if (!known.school) known.school = post.school;
+          if (post.modified > known.last_updated_date) {
+            known.last_updated_date = post.modified;
+            known.last_updated = isoToDisplay(post.modified);
+            redated++;
+          }
+          continue;
+        }
+        // An index entry dated before the cutoff can still have been edited since.
+        const indexed = indexEntries.get(reportKey(post.url));
+        const entry: WFPlayerEntry = {
+          name: indexed?.name ?? post.name,
+          position: indexed?.position || post.position,
+          school: indexed?.school || post.school,
+          kind: post.kind,
+          url: post.url,
+          last_updated: isoToDisplay(post.modified),
+          last_updated_date: post.modified,
+          draft_year: draftYear,
+        };
+        players.push(entry);
+        byUrl.set(reportKey(post.url), entry);
+        added++;
+      }
+      players.sort((a, b) => b.last_updated_date.localeCompare(a.last_updated_date));
+      apiNote = `${posts.length} ${draftYear} reports ${cutoffDate ? "edited since the cutoff " : ""}on the site · ${added} not on the index${redated ? ` · ${redated} newer than the index says` : ""}`;
+    } catch (e) {
+      apiNote = `site report list unavailable (${e instanceof Error ? e.message : String(e)}), index only`;
+    }
+
+    console.log(`[WF] matches=${totalMatches} byYear=[${tally}] wrongYear=${wrongYear} beforeCutoff=${filteredOut} index=${fromIndex} kept=${players.length}`);
+
+    const debug = `HTTP OK · ${totalMatches} reports on index · by year [${tally}] · ${wrongYear} other classes skipped · ${filteredOut} before cutoff · ${fromIndex} from the index · ${apiNote} · ${players.length} kept for ${draftYear}`;
     return { players, debug };
   } catch (err) {
     console.error("[WF] fetchWFPlayerList error:", err);
@@ -191,7 +241,7 @@ export async function importWFProfiles(
 
       if (bioMatch) {
         const liMatches = [...bioMatch[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
-        if (liMatches[0]) parsedName = stripTags(liMatches[0][1]).replace(/,\s*\d+[-']\d+\/\d+.*$/, "").trim() || player.name;
+        if (liMatches[0]) parsedName = stripTags(liMatches[0][1]).replace(BIO_SIZE, "").trim() || player.name;
         if (liMatches[1]) position = stripTags(liMatches[1][1]).trim();
         if (liMatches[2]) school = stripTags(liMatches[2][1]).trim();
       }
@@ -202,8 +252,10 @@ export async function importWFProfiles(
       // so a full word scores 0 in extrasScore() and silently disables the position
       // signal that fuzzy matching requires. Prefer the index value, map the word as
       // a fallback.
+      // Scheme codes ("3-4DE", "3-4 Outside Linebacker") go through the word map too.
       const resolvedPos =
-        player.position?.trim() || normalizeWFPositionWord(position) || undefined;
+        normalizeWFPositionWord(player.position) || player.position?.trim() ||
+        normalizeWFPositionWord(position) || undefined;
 
       const caches = await cacheFor(player.draft_year);
       const playerId = await resolvePlayerId(supabase, caches, parsedName, {
@@ -250,17 +302,20 @@ export async function importWFProfiles(
         } else {
           await supabase.from("player_comps").insert({ player_id: playerId, source: SOURCE, comp: compName });
         }
-      } else {
+      } else if (playerComp) {
         // No real comparison in this report. Earlier runs stored the raw paragraph
         // (often promo filler) as the comp, so clear that stale row rather than
         // leaving it behind — skipping the write alone would preserve the garbage.
+        // An empty comp section (every "Prospect Preview") says nothing, so a comp
+        // from an earlier report is left alone.
         await supabase.from("player_comps").delete().eq("player_id", playerId).eq("source", SOURCE);
         await supabase.from("players").update({ walter_profile: {} }).eq("id", playerId);
       }
 
       // ── Upsert commentary ─────────────────────────────────────────────
       const sections: { title: string; text: string }[] = [];
-      if (summary)     sections.push({ title: "Overview",     text: summary });
+      // A "Prospect Preview" is one paragraph, not a report: say so on the profile.
+      if (summary)     sections.push({ title: reportKind(html) === "preview" ? "Prospect Preview" : "Overview", text: summary });
       if (strengths)   sections.push({ title: "Strengths",    text: strengths });
       if (weaknesses)  sections.push({ title: "Weaknesses",   text: weaknesses });
       // Keep the full comp sentence as prose, but only when it was a real comparison.
@@ -320,7 +375,7 @@ export async function previewWFProfile(url: string): Promise<WFProfilePreview> {
     let name = "", position = "", school = "";
     if (bioMatch) {
       const liMatches = [...bioMatch[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
-      if (liMatches[0]) name = stripTags(liMatches[0][1]).replace(/,\s*\d+[-']\d+\/\d+.*$/, "").trim();
+      if (liMatches[0]) name = stripTags(liMatches[0][1]).replace(BIO_SIZE, "").trim();
       if (liMatches[1]) position = stripTags(liMatches[1][1]).trim();
       if (liMatches[2]) school = stripTags(liMatches[2][1]).trim();
     }
@@ -341,12 +396,109 @@ export async function previewWFProfile(url: string): Promise<WFProfilePreview> {
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
+/** A report URL reduced to its page name, so index and API links compare equal. */
+function reportKey(url: string): string {
+  return (url.split(/[?#]/)[0].split("/").pop() ?? "").toLowerCase();
+}
+
+/** "2026-11-24" → "11/24/2026", the index's own date style. */
+function isoToDisplay(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return `${parseInt(m, 10)}/${parseInt(d, 10)}/${y}`;
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(parseInt(n, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/[\u2018\u2019]/g, "'");
+}
+
+interface WPReport { name: string; url: string; modified: string; position: string; school: string; kind?: "report" | "preview" }
+
+/**
+ * Every "<year> NFL Scouting Report: Name" post edited on or after the cutoff,
+ * from the site's public WordPress API (advertised in its pages' <head>).
+ * A second request fetches just those posts' bodies for position, school and
+ * whether each is a full report or a short "Prospect Preview". The search
+ * also returns mock drafts of 30-100 KB each, so bodies aren't asked for there.
+ */
+async function fetchWPReports(draftYear: number, cutoffDate: string): Promise<WPReport[]> {
+  const found: (WPReport & { id: number })[] = [];
+  const title = new RegExp(`^\\s*${draftYear} NFL Scouting Report:\\s*(.+)$`, "i");
+  const link = new RegExp(`/scoutingreports${draftYear}[a-z0-9._-]*\\.php`, "i");
+  for (let page = 1; page <= 10; page++) {
+    const params = new URLSearchParams({
+      search: `${draftYear} NFL Scouting Report`,
+      per_page: "100",
+      page: String(page),
+      _fields: "id,link,title,modified",
+    });
+    if (cutoffDate) params.set("modified_after", `${cutoffDate}T00:00:00`);
+    const posts = await wpGet<{ id: number; link: string; title: { rendered: string }; modified: string }[]>(params);
+    for (const p of posts.body) {
+      const m = decodeEntities(p.title?.rendered ?? "").match(title);
+      if (m && link.test(p.link)) found.push({ id: p.id, name: m[1].trim(), url: p.link, modified: p.modified.slice(0, 10), position: "", school: "" });
+    }
+    if (page >= posts.totalPages) break;
+  }
+
+  // Details are a nicety: without them the import still reads each page itself.
+  try {
+    for (let i = 0; i < found.length; i += 50) {
+      const batch = found.slice(i, i + 50);
+      const params = new URLSearchParams({ include: batch.map((p) => p.id).join(","), per_page: "50", _fields: "id,content" });
+      const { body } = await wpGet<{ id: number; content: { rendered: string } }[]>(params);
+      const byId = new Map(body.map((p) => [p.id, p.content?.rendered ?? ""]));
+      for (const p of batch) {
+        const html = byId.get(p.id);
+        if (!html) continue;
+        const bio = parseBio(html);
+        p.position = normalizeWFPositionWord(bio.position) ?? bio.position;
+        p.school = bio.school;
+        p.kind = reportKind(html);
+      }
+    }
+  } catch { /* leave position, school and kind blank */ }
+  return found.map((r) => ({ name: r.name, url: r.url, modified: r.modified, position: r.position, school: r.school, kind: r.kind }));
+}
+
+async function wpGet<T>(params: URLSearchParams): Promise<{ body: T; totalPages: number }> {
+  const res = await fetch(`https://walterfootball.com/wp-json/wp/v2/posts?${params}`, {
+    headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+    next: { revalidate: 0 },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return { body: (await res.json()) as T, totalPages: Number(res.headers.get("x-wp-totalpages") ?? 1) };
+}
+
+/** Name, position (spelled out) and school from a report's bio card. */
+function parseBio(html: string): { name: string; position: string; school: string } {
+  const bio = html.match(/<ul[^>]*class="card-bio-data"[^>]*>([\s\S]*?)<\/ul>/i);
+  if (!bio) return { name: "", position: "", school: "" };
+  const li = [...bio[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => stripTags(m[1]).trim());
+  return { name: (li[0] ?? "").replace(BIO_SIZE, "").trim(), position: li[1] ?? "", school: li[2] ?? "" };
+}
+
+/** "Romanas Frederique Jr. Prospect Preview" vs "Austin Simmons Scouting Report". */
+function reportKind(html: string): "report" | "preview" {
+  const heading = stripTags(extractDivInner(html, "SR-Title")).toLowerCase();
+  return heading.includes("prospect preview") ? "preview" : "report";
+}
+
 /** Convert "BERNHARD RAIMANN" → "Bernhard Raimann" (title-case ALL-CAPS, preserve Roman numerals) */
+/** The ", 6-0/185" after a bio card's name, or the blank ", /" some reports leave. */
+const BIO_SIZE = /,\s*(?:\d+[-']\d+)?\s*\/\s*\d*.*$/;
+
 function normalizeCompName(name: string): string {
-  const preserve = new Set(["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "JR", "SR"]);
+  const roman = new Set(["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]);
   return name.split(/\s+/).map(word => {
-    if (preserve.has(word.toUpperCase())) return word.toUpperCase();
-    if (word === word.toUpperCase() && word.length > 1) {
+    const core = word.replace(/\.$/, "").toUpperCase();
+    if (roman.has(core)) return core;
+    if (core === "JR" || core === "SR") return core.charAt(0) + core.charAt(1).toLowerCase() + ".";
+    if (word.includes(".")) return word; // initials: "T.J.", "D.J."
+    if (word === word.toUpperCase() && word.length > 2) { // "DK", "AJ" stay as written
       return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
     }
     return word;
@@ -418,6 +570,13 @@ function parseDivSection(
     const text = stripTags(m[1]).trim();
     if (text && !WF_PROMO.test(text)) texts.push(text);
   }
+  // "Prospect Preview" posts put their one paragraph straight in the div, with
+  // no <p> around it ("<i>8/10/26:</i> Frederique has one tackle..."), so the
+  // loop above finds nothing. Take the div's own text then.
+  if (!texts.length) {
+    const text = stripTags(inner.replace(/<!--[\s\S]*?-->/g, " ")).trim();
+    if (text && !WF_PROMO.test(text)) texts.push(text);
+  }
   return texts.join("\n");
 }
 
@@ -435,14 +594,16 @@ function extractCompName(raw: string): string | null {
   const text = (raw ?? "").trim();
   if (!text) return null;
 
+  // "Michael Penix, Jr. In terms of..." — a comma may sit before the suffix.
   const m = text.match(
-    /^((?:[A-Z]\.){1,3}\s*[A-Z][a-zA-Z'’-]+|[A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){1,2})(?:\s+(?:Jr|Sr|II|III|IV)\.?)?\s*\./,
+    /^((?:[A-Z]\.){1,3}\s*[A-Z][a-zA-Z'’-]+|[A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){1,2})(?:,?\s+(Jr|Sr|II|III|IV)\b\.?)?\s*\./,
   );
   if (!m) return null;
 
-  const name = m[1].replace(/\s+/g, " ").trim();
-  if (name.length < 4 || name.length > 40) return null;
-  return normalizeCompName(name);
+  const base = m[1].replace(/\s+/g, " ").trim();
+  if (base.length < 4 || base.length > 40) return null;
+  const suffix = m[2] ? ` ${m[2]}${m[2] === "Jr" || m[2] === "Sr" ? "." : ""}` : "";
+  return normalizeCompName(base + suffix);
 }
 
 /**
@@ -465,6 +626,9 @@ const WF_POSITION_WORDS: Record<string, string> = {
   cornerback: "CB", "defensive back": "CB",
   safety: "SAF", "free safety": "SAF", "strong safety": "SAF",
   kicker: "K", "place kicker": "K", punter: "P",
+  // Scheme-specific: a 3-4 end lines up inside; a 3-4 outside linebacker rushes.
+  "3-4 defensive end": "DT", "3-4de": "DT", "3-4 outside linebacker": "ED", "3-4olb": "ED",
+  "4-3 defensive end": "ED", "4-3de": "ED", "4-3 outside linebacker": "LB", "4-3olb": "LB",
 };
 
 function normalizeWFPositionWord(word: string): string | undefined {
