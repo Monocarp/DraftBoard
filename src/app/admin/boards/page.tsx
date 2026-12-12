@@ -1,12 +1,16 @@
 import { createSupabaseServer } from "@/lib/supabase-server";
+import { getActiveDraftYear } from "@/lib/draft-year";
 import { BigBoardEditor } from "./BigBoardEditor";
 
 export default async function AdminBoardsPage() {
   const supabase = await createSupabaseServer();
+  // Follows the site's 2026/2027 toggle, like the public boards
+  const draftYear = await getActiveDraftYear();
 
   const { data: entries } = await supabase
     .from("board_entries")
-    .select("id, board_type, rank, player_id, players(slug, name, position, college)")
+    .select("id, board_type, rank, player_id, players!inner(slug, name, position, college, draft_year)")
+    .eq("players.draft_year", draftYear)
     .order("rank");
 
   const boards = {
@@ -32,9 +36,9 @@ export default async function AdminBoardsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Board Editor</h1>
+        <h1 className="text-2xl font-bold text-white">Board Editor: {draftYear} class</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Drag to reorder, search to add, ✕ to remove.{" "}
+          Switch classes with the year toggle at the top. Drag to reorder, search to add, ✕ to remove.{" "}
           <a
             href="/admin/boards/positions"
             className="text-orange-400 hover:text-orange-300 transition-colors"
@@ -44,7 +48,7 @@ export default async function AdminBoardsPage() {
         </p>
       </div>
 
-      <BigBoardEditor boards={boards} />
+      <BigBoardEditor boards={boards} draftYear={draftYear} />
     </div>
   );
 }

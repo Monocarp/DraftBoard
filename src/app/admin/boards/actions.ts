@@ -3,6 +3,40 @@
 import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
+// board_entries / position_board_entries have no draft_year column: each class's
+// boards are the rows whose player is in that class. Ranks run 1..n within a
+// class, so adding, removing and re-ranking are all scoped to the entry's class.
+
+type Db = Awaited<ReturnType<typeof createSupabaseServer>>;
+
+/** Entry ids of one board for one class, in rank order. */
+async function classEntryIds(
+  supabase: Db,
+  table: "board_entries" | "position_board_entries",
+  boardColumn: "board_type" | "position_group",
+  board: string,
+  rankColumn: "rank" | "pos_rank",
+  draftYear: number,
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from(table)
+    .select("id, players!inner(draft_year)")
+    .eq(boardColumn, board)
+    .eq("players.draft_year", draftYear)
+    .order(rankColumn);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r) => r.id as string);
+}
+
+async function renumber(
+  supabase: Db,
+  table: "board_entries" | "position_board_entries",
+  rankColumn: "rank" | "pos_rank",
+  ids: string[],
+) {
+  await Promise.all(ids.map((id, i) => supabase.from(table).update({ [rankColumn]: i + 1 }).eq("id", id)));
+}
+
 // ─── Big Board Actions ──────────────────────────────────────────────────────
 
 export async function reorderBoard(
@@ -36,10 +70,10 @@ export async function addPlayerToBoard(
   const { data: { user } } = await supabase.auth.getUser();
   if (!isAdminUser(user)) throw new Error("Unauthorized");
 
-  // Get the player ID from slug
+  // Get the player ID (and class) from slug
   const { data: player } = await supabase
     .from("players")
-    .select("id")
+    .select("id, draft_year")
     .eq("slug", playerSlug)
     .single();
 
@@ -55,16 +89,14 @@ export async function addPlayerToBoard(
 
   if (existing) return { error: "Player is already on this board" };
 
-  // Get current max rank
-  const { data: maxRow } = await supabase
-    .from("board_entries")
-    .select("rank")
-    .eq("board_type", boardType)
-    .order("rank", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const newRank = (maxRow?.rank ?? 0) + 1;
+  // Next rank on this board within the player's class
+  let ids: string[];
+  try {
+    ids = await classEntryIds(supabase, "board_entries", "board_type", boardType, "rank", player.draft_year as number);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+  const newRank = ids.length + 1;
 
   const { error } = await supabase.from("board_entries").insert({
     player_id: player.id,
@@ -90,26 +122,22 @@ export async function removePlayerFromBoard(entryId: string) {
   // Get the entry to know the board type and rank for re-ranking
   const { data: entry } = await supabase
     .from("board_entries")
-    .select("board_type, rank")
+    .select("board_type, rank, players(draft_year)")
     .eq("id", entryId)
     .single();
 
   if (!entry) return { error: "Entry not found" };
+  const draftYear = (entry.players as unknown as { draft_year: number }).draft_year;
 
-  await supabase.from("board_entries").delete().eq("id", entryId);
+  const { error: delError } = await supabase.from("board_entries").delete().eq("id", entryId);
+  if (delError) return { error: delError.message };
 
-  // Re-rank remaining entries
-  const { data: remaining } = await supabase
-    .from("board_entries")
-    .select("id")
-    .eq("board_type", entry.board_type)
-    .order("rank");
-
-  if (remaining) {
-    const updates = remaining.map((r, i) =>
-      supabase.from("board_entries").update({ rank: i + 1 }).eq("id", r.id)
-    );
-    await Promise.all(updates);
+  // Re-rank the rest of this board in the same class only
+  try {
+    const ids = await classEntryIds(supabase, "board_entries", "board_type", entry.board_type as string, "rank", draftYear);
+    await renumber(supabase, "board_entries", "rank", ids);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
   }
 
   revalidatePath("/admin/boards");
@@ -151,7 +179,7 @@ export async function addPlayerToPositionBoard(
 
   const { data: player } = await supabase
     .from("players")
-    .select("id, position, college, height, weight, age, projected_round, projected_role, strengths, weaknesses")
+    .select("id, draft_year, position, college, height, weight, age, projected_round, projected_role, strengths, weaknesses")
     .eq("slug", playerSlug)
     .single();
 
@@ -166,15 +194,13 @@ export async function addPlayerToPositionBoard(
 
   if (existing) return { error: "Player is already on this position board" };
 
-  const { data: maxRow } = await supabase
-    .from("position_board_entries")
-    .select("pos_rank")
-    .eq("position_group", positionGroup)
-    .order("pos_rank", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const newRank = (maxRow?.pos_rank ?? 0) + 1;
+  let ids: string[];
+  try {
+    ids = await classEntryIds(supabase, "position_board_entries", "position_group", positionGroup, "pos_rank", player.draft_year as number);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+  const newRank = ids.length + 1;
 
   const { error } = await supabase.from("position_board_entries").insert({
     player_id: player.id,
@@ -208,25 +234,21 @@ export async function removePlayerFromPositionBoard(entryId: string) {
 
   const { data: entry } = await supabase
     .from("position_board_entries")
-    .select("position_group, pos_rank")
+    .select("position_group, pos_rank, players(draft_year)")
     .eq("id", entryId)
     .single();
 
   if (!entry) return { error: "Entry not found" };
+  const draftYear = (entry.players as unknown as { draft_year: number }).draft_year;
 
-  await supabase.from("position_board_entries").delete().eq("id", entryId);
+  const { error: delError } = await supabase.from("position_board_entries").delete().eq("id", entryId);
+  if (delError) return { error: delError.message };
 
-  const { data: remaining } = await supabase
-    .from("position_board_entries")
-    .select("id")
-    .eq("position_group", entry.position_group)
-    .order("pos_rank");
-
-  if (remaining) {
-    const updates = remaining.map((r, i) =>
-      supabase.from("position_board_entries").update({ pos_rank: i + 1 }).eq("id", r.id)
-    );
-    await Promise.all(updates);
+  try {
+    const ids = await classEntryIds(supabase, "position_board_entries", "position_group", entry.position_group as string, "pos_rank", draftYear);
+    await renumber(supabase, "position_board_entries", "pos_rank", ids);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
   }
 
   revalidatePath("/admin/boards/positions");
@@ -236,19 +258,19 @@ export async function removePlayerFromPositionBoard(entryId: string) {
 
 // ─── Player Search (for add-player dropdowns) ──────────────────────────────
 
-export async function searchPlayers(query: string) {
+export async function searchPlayers(query: string, draftYear?: number) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!isAdminUser(user)) throw new Error("Unauthorized");
 
   if (!query || query.length < 2) return [];
 
-  const { data } = await supabase
+  let q = supabase
     .from("players")
     .select("slug, name, position, college")
-    .ilike("name", `%${query}%`)
-    .order("name")
-    .limit(20);
+    .ilike("name", `%${query}%`);
+  if (draftYear) q = q.eq("draft_year", draftYear);
+  const { data } = await q.order("name").limit(20);
 
   return (data ?? []).map((p) => ({
     slug: p.slug as string,

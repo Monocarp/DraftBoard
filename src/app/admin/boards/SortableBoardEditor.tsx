@@ -126,9 +126,11 @@ function SortableRow({
 function PlayerSearch({
   onAdd,
   adding,
+  draftYear,
 }: {
   onAdd: (slug: string) => void;
   adding: boolean;
+  draftYear: number;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -143,11 +145,11 @@ function PlayerSearch({
       return;
     }
     setSearching(true);
-    const res = await searchPlayers(q);
+    const res = await searchPlayers(q, draftYear);
     setResults(res);
     setOpen(true);
     setSearching(false);
-  }, []);
+  }, [draftYear]);
 
   return (
     <div className="relative">
@@ -218,12 +220,15 @@ function PlayerSearch({
 export function SortableBoardEditor({
   initialEntries,
   boardLabel,
+  draftYear,
   onReorder,
   onAdd,
   onRemove,
 }: {
   initialEntries: BoardEntry[];
   boardLabel: string;
+  /** Class being edited: the add-player search only finds players in it. */
+  draftYear: number;
   onReorder: (orderedIds: string[]) => Promise<void>;
   onAdd: (playerSlug: string) => Promise<{ error?: string; success?: boolean }>;
   onRemove: (entryId: string) => Promise<{ error?: string; success?: boolean }>;
@@ -300,7 +305,7 @@ export function SortableBoardEditor({
 
       {/* Add player */}
       <div className="mb-4">
-        <PlayerSearch onAdd={handleAdd} adding={adding} />
+        <PlayerSearch onAdd={handleAdd} adding={adding} draftYear={draftYear} />
       </div>
 
       {feedback && (

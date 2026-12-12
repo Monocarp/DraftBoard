@@ -11,9 +11,11 @@ import {
 export function PositionBoardEditor({
   groups,
   groupOrder,
+  draftYear,
 }: {
   groups: Record<string, BoardEntry[]>;
   groupOrder: string[];
+  draftYear: number;
 }) {
   const [activeGroup, setActiveGroup] = useState(groupOrder[0] ?? "QB");
 
@@ -40,9 +42,12 @@ export function PositionBoardEditor({
       {/* Board editor per group */}
       {groupOrder.map((group) => (
         <div key={group} className={activeGroup === group ? "" : "hidden"}>
+          {/* keyed by class: entries are initial state, so switching class must remount */}
           <SortableBoardEditor
+            key={`${draftYear}-${group}`}
             initialEntries={groups[group] ?? []}
-            boardLabel={group}
+            boardLabel={`${draftYear} ${group}`}
+            draftYear={draftYear}
             onReorder={(ids) => reorderPositionBoard(group, ids)}
             onAdd={(slug) => addPlayerToPositionBoard(group, slug)}
             onRemove={(id) => removePlayerFromPositionBoard(id)}
