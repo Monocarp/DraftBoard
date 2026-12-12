@@ -814,7 +814,7 @@ Every public route has `error.tsx` (retry boundary) and `loading.tsx` (skeleton 
 | `getEnrichedBigBoard()` | `BigBoard` | Consensus + bengals + expanded; joins `ages` table |
 | `getPlayers()` | `PlayerIndex[]` | `overview != '{}'` filter |
 | `getPlayerProfile(slug)` | `PlayerProfile \| null` | React `cache()` dedup; 7 parallel sub-queries |
-| `getMocks()` | `{ mocks, mock_dates }` | Grouped by source, HIDDEN filtered |
+| `getMocks()` | `{ mocks, mock_dates }` | Grouped by source (not HIDDEN filtered: "Bleacher" is a live mock source) |
 | `getRankings()` | `{ players, source_dates }` | HIDDEN filtered |
 | `getPositionBoards()` | `Record<string, PositionBoardPlayer[]>` | OL metric rename, dynamic ranks from CONSENSUS_SOURCES |
 | `getUserBoard(userId)` | `BoardPlayer[]` | Uses `createSupabaseServer()` (RLS) |

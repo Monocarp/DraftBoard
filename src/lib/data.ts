@@ -321,8 +321,9 @@ export async function getMocks(): Promise<{ mocks: Record<string, MockPick[]>; m
   }>("mock_picks", "source, pick_number, team, player_name, position, college, players(slug)", (q) => q.eq("draft_year", year));
 
   const mocks: Record<string, MockPick[]> = {};
+  // No HIDDEN_SOURCES filter here: that list holds legacy ranking/ADP names, and
+  // "Bleacher" is the live mock-source name for Bleacher Report's mock drafts.
   for (const r of rows) {
-    if (HIDDEN_SOURCES.has(r.source)) continue;
     if (!mocks[r.source]) mocks[r.source] = [];
     const pl = r.players as unknown as { slug: string } | null;
     const { team, tradeNote } = normalizeTeam(r.team || "");
