@@ -117,11 +117,16 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    const result = await savePlayer(formData);
-    if (result?.error) {
-      setError(result.error);
-      setSaving(false);
+    try {
+      // On success the action redirects away from this page.
+      const result = await savePlayer(formData);
+      if (result?.error) setError(result.error);
+    } catch (err) {
+      // Let Next.js handle its redirect; anything else is a real failure.
+      if (String((err as { digest?: string })?.digest ?? "").startsWith("NEXT_REDIRECT")) throw err;
+      setError(err instanceof Error ? err.message : "Save failed.");
     }
+    setSaving(false);
   }
 
   async function handleDelete() {

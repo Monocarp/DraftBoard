@@ -213,7 +213,10 @@ export async function savePlayer(formData: FormData) {
   revalidatePath("/players");
   revalidatePath("/");
   revalidatePath("/boards");
-  redirect(`/admin/player/${slug}`);
+  // A new player opens in its editor (to add a profile next). An edit goes to the
+  // public profile: redirecting to the editor the form was submitted from is a
+  // same-page navigation, so the form never unmounted and stayed on "Saving…".
+  redirect(isNew ? `/admin/player/${slug}` : `/player/${slug}`);
 }
 
 export async function deletePlayer(playerId: string, slug: string) {
