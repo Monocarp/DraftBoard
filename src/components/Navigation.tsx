@@ -30,18 +30,21 @@ function NewDot() {
 }
 
 export default function Navigation({
-  userEmail, isAdmin, hasRecentUpdate, activeDraftYear, setActiveDraftYear,
+  userEmail, isAdmin, hasRecentUpdate, activeDraftYear, setActiveDraftYear, hidePositionBoards,
 }: {
   userEmail?: string | null;
   isAdmin?: boolean;
   hasRecentUpdate?: boolean;
   activeDraftYear?: DraftYear;
   setActiveDraftYear?: (year: DraftYear) => Promise<void>;
+  /** True when the admin has hidden this class's Position Boards from visitors. */
+  hidePositionBoards?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [yearPending, setYearPending] = useState(false);
+  const navItems = hidePositionBoards ? NAV_ITEMS.filter((item) => item.href !== "/boards") : NAV_ITEMS;
 
   const handleYearSwitch = async (year: DraftYear) => {
     if (!setActiveDraftYear || year === activeDraftYear) return;
@@ -81,7 +84,7 @@ export default function Navigation({
 
           {/* Desktop nav */}
           <div className="hidden xl:flex items-center gap-6">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
                 <Link
@@ -149,7 +152,7 @@ export default function Navigation({
         {mobileOpen && (
           <div className="xl:hidden border-t border-rule pb-4">
             <ul>
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const active = isActivePath(pathname, item.href);
                 return (
                   <li key={item.href} className="border-b border-rule">

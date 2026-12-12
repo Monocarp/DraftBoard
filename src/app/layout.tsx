@@ -6,6 +6,7 @@ import Navigation from "@/components/Navigation";
 import { getLatestUpdateDate } from "@/lib/data";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getActiveDraftYear, setActiveDraftYear } from "@/lib/draft-year";
+import { arePositionBoardsHidden } from "@/lib/site-settings";
 
 // Site type: Newsreader (serif, for text and numbers) and Archivo Narrow (labels).
 const newsreader = Newsreader({
@@ -61,12 +62,14 @@ export default async function RootLayout({
   const hasRecentUpdate = !!latestUpdate && (Date.now() - new Date(latestUpdate).getTime()) < 24 * 60 * 60 * 1000;
 
   const activeDraftYear = await getActiveDraftYear();
+  // The admin can hide a class's Position Boards from visitors (Admin › Position boards).
+  const hidePositionBoards = !isAdmin && await arePositionBoardsHidden(activeDraftYear);
 
   return (
     // Font variables go on <html> so the theme's font names (defined on :root) can use them.
     <html lang="en" className={`${newsreader.variable} ${archivoNarrow.variable}`}>
       <body className="antialiased bg-paper text-ink">
-        <Navigation userEmail={user?.email ?? null} isAdmin={isAdmin} hasRecentUpdate={hasRecentUpdate} activeDraftYear={activeDraftYear} setActiveDraftYear={setActiveDraftYear} />
+        <Navigation userEmail={user?.email ?? null} isAdmin={isAdmin} hasRecentUpdate={hasRecentUpdate} activeDraftYear={activeDraftYear} setActiveDraftYear={setActiveDraftYear} hidePositionBoards={hidePositionBoards} />
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           {children}
         </main>

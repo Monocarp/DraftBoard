@@ -1,12 +1,15 @@
 import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
-import { getActiveDraftYear } from "@/lib/draft-year";
+import { getActiveDraftYear, VALID_YEARS } from "@/lib/draft-year";
+import { getHiddenBoardYears } from "@/lib/site-settings";
 import { PositionBoardEditor } from "./PositionBoardEditor";
+import { BoardVisibilityPanel } from "./BoardVisibilityPanel";
 
 export default async function AdminPositionBoardsPage() {
   await requireAdmin();
   const supabase = await createSupabaseServer();
   // Follows the site's 2026/2027 toggle, like the public boards
   const draftYear = await getActiveDraftYear();
+  const hidden = await getHiddenBoardYears();
 
   const { data: entries } = await supabase
     .from("position_board_entries")
@@ -62,6 +65,8 @@ export default async function AdminPositionBoardsPage() {
           </a>
         </p>
       </header>
+
+      <BoardVisibilityPanel years={VALID_YEARS} hiddenYears={hidden.years} ready={hidden.ready} />
 
       <PositionBoardEditor groups={groups} groupOrder={sortedGroupNames} draftYear={draftYear} />
     </div>
