@@ -7,7 +7,8 @@ import { formatProjection } from "@/components/BoardTable";
 import { normalizePosition } from "@/lib/types";
 import type { PlayerProfile } from "@/lib/types";
 import { getPffColorForProfile, getPffColorByValue, getGradeColor, getDraftBuzzGradeColor, parseGradeValue, PLAIN } from "@/lib/colors";
-import { analyzeCommentary } from "@/app/admin/player/analyzeCommentary";
+import { analyzeCommentary, analyzeEpisode } from "@/app/admin/player/analyzeCommentary";
+import { episodeKey, isEpisodeAnalyzed, isPodcastSource } from "@/lib/podcast/episodes";
 
 type Tab = "overview" | "scouting";
 
@@ -568,11 +569,32 @@ function ScoutingTab({ profile: p, isAdmin = false }: { profile: PlayerProfile; 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState<string | null>(null);
   const [statusMap, setStatusMap] = useState<Record<string, "success" | "error">>({});
-  const analyzedSources = new Set<string>(p.analyzed_sources ?? []);
+  const analyzedList = p.analyzed_sources ?? [];
+  const analyzedSources = new Set<string>(analyzedList);
 
   const sourcesWithContent = p.commentary.filter(
     (c) => c.sections.length > 0 && c.sections.some((s) => s.text && s.text.trim().length > 0)
   );
+
+  // Runs one analysis; key is the source name, or episodeKey() for a podcast episode.
+  async function runAnalysis(key: string, analyze: () => ReturnType<typeof analyzeCommentary>) {
+    setAnalyzing(key);
+    const result = await analyze();
+    setAnalyzing(null);
+    if ("error" in result) {
+      setStatusMap((prev) => ({ ...prev, [key]: "error" }));
+      alert(`Analysis failed: ${result.error}`);
+    } else {
+      setStatusMap((prev) => ({ ...prev, [key]: "success" }));
+      router.refresh();
+    }
+  }
+
+  const episodeDone = (source: string, title: string) =>
+    isEpisodeAnalyzed(analyzedList, source, title) || statusMap[episodeKey(source, title)] === "success";
+
+  const analyzeButton =
+    "label-caps whitespace-nowrap border border-ink px-2.5 py-1 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <div className="space-y-12">
@@ -614,6 +636,12 @@ function ScoutingTab({ profile: p, isAdmin = false }: { profile: PlayerProfile; 
             {sourcesWithContent.map((source, idx) => {
               const isOpen = expanded === source.source;
               const panelId = `commentary-panel-${idx}`;
+              const podcast = isPodcastSource(source.source);
+              // Podcast episodes are analyzed one at a time; skip any without text.
+              const episodes = podcast
+                ? source.sections.filter((s): s is { title: string; text: string } => !!s.title && !!s.text?.trim())
+                : [];
+              const episodesDone = episodes.filter((s) => episodeDone(source.source, s.title)).length;
               return (
                 <div key={source.source} className="border-b border-rule">
                   <div className="flex items-center justify-between gap-3 py-4">
@@ -629,32 +657,38 @@ function ScoutingTab({ profile: p, isAdmin = false }: { profile: PlayerProfile; 
                           {source.source}
                         </span>
                         <span className="mt-0.5 block font-serif text-[15px] italic text-muted">
-                          {source.sections.length} section{source.sections.length !== 1 ? "s" : ""}
+                          {podcast
+                            ? `${source.sections.length} episode${source.sections.length !== 1 ? "s" : ""}`
+                            : `${source.sections.length} section${source.sections.length !== 1 ? "s" : ""}`}
                         </span>
                       </button>
                     </h3>
                     <div className="flex items-center gap-3">
-                      {isAdmin && (
+                      {isAdmin && podcast && episodes.length > 0 && (
+                        episodesDone === episodes.length ? (
+                          <span className="label-caps whitespace-nowrap text-[11px] text-grade-great">&#10003; All analyzed</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setExpanded(source.source)}
+                            className="label-caps whitespace-nowrap text-[11px] text-muted underline decoration-rule underline-offset-4 transition-colors hover:text-ink"
+                          >
+                            {episodesDone} of {episodes.length} analyzed
+                          </button>
+                        )
+                      )}
+                      {isAdmin && !podcast && (
                         analyzedSources.has(source.source) || statusMap[source.source] === "success" ? (
                           <span className="label-caps whitespace-nowrap text-[11px] text-grade-great">&#10003; Analyzed</span>
                         ) : (
                           <button
                             type="button"
-                            onClick={async (e) => {
+                            onClick={(e) => {
                               e.stopPropagation();
-                              setAnalyzing(source.source);
-                              const result = await analyzeCommentary(p.slug, source.source, source.sections);
-                              setAnalyzing(null);
-                              if ("error" in result) {
-                                setStatusMap((prev) => ({ ...prev, [source.source]: "error" }));
-                                alert(`Analysis failed: ${result.error}`);
-                              } else {
-                                setStatusMap((prev) => ({ ...prev, [source.source]: "success" }));
-                                router.refresh();
-                              }
+                              runAnalysis(source.source, () => analyzeCommentary(p.slug, source.source, source.sections));
                             }}
                             disabled={analyzing !== null}
-                            className="label-caps whitespace-nowrap border border-ink px-2.5 py-1 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-40"
+                            className={analyzeButton}
                           >
                             {analyzing === source.source ? "Analyzing..." : "Analyze"}
                           </button>
@@ -680,18 +714,41 @@ function ScoutingTab({ profile: p, isAdmin = false }: { profile: PlayerProfile; 
 
                   {isOpen && (
                     <div id={panelId} className="space-y-6 pb-8 pt-1">
-                      {source.sections.map((section, i) => (
-                        <div key={i}>
-                          {section.title && (
-                            <h4 className="label-caps mb-2 text-[13px] text-ink">
-                              {section.title}
-                            </h4>
-                          )}
-                          <p className={readingText}>
-                            {section.text}
-                          </p>
-                        </div>
-                      ))}
+                      {source.sections.map((section, i) => {
+                        const title = section.title;
+                        const canAnalyzeEpisode = isAdmin && podcast && !!title && !!section.text?.trim();
+                        const key = title ? episodeKey(source.source, title) : "";
+                        return (
+                          <div key={i}>
+                            {(title || canAnalyzeEpisode) && (
+                              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                {title && (
+                                  <h4 className="label-caps text-[13px] text-ink">
+                                    {title}
+                                  </h4>
+                                )}
+                                {canAnalyzeEpisode && (
+                                  episodeDone(source.source, title) ? (
+                                    <span className="label-caps whitespace-nowrap text-[11px] text-grade-great">&#10003; Analyzed</span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => runAnalysis(key, () => analyzeEpisode(p.slug, source.source, title))}
+                                      disabled={analyzing !== null}
+                                      className={analyzeButton}
+                                    >
+                                      {analyzing === key ? "Analyzing..." : "Analyze episode"}
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            )}
+                            <p className={readingText}>
+                              {section.text}
+                            </p>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -1,7 +1,8 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
+import { episodeKey, isEpisodeAnalyzed, isPodcastSource } from "@/lib/podcast/episodes";
 import { SKILLS_TRAITS_TEMPLATE, resolveTemplate } from "@/lib/position-templates";
 
 // ─── Source Abbreviations ─────────────────────────────────────────────────────
@@ -32,36 +33,103 @@ function getAbbreviation(source: string): string {
   return SOURCE_ABBREVIATIONS[source] ?? source;
 }
 
-// ─── Server Action ────────────────────────────────────────────────────────────
+// ─── Server Actions ───────────────────────────────────────────────────────────
 
-export async function analyzeCommentary(
-  slug: string,
-  source: string,
-  sections: { title: string | null; text: string }[]
-): Promise<{ success: true } | { error: string }> {
+type Section = { title: string | null; text: string };
+type Result = { success: true } | { error: string };
+type Supabase = Awaited<ReturnType<typeof createSupabaseServer>>;
+type PlayerRow = { id: string; position: string | null; skills_traits: unknown; analyzed_sources: string[] };
+
+async function loadPlayer(slug: string): Promise<{ supabase: Supabase; player: PlayerRow } | { error: string }> {
   const supabase = await createSupabaseServer();
 
   // Admin auth check
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.email !== process.env.ADMIN_EMAIL) {
-    return { error: "Unauthorized" };
-  }
+  if (!isAdminUser(user)) return { error: "Unauthorized" };
 
-  // Fetch player record
   const { data: player, error: playerErr } = await supabase
     .from("players")
     .select("id, position, skills_traits, analyzed_sources")
     .eq("slug", slug)
     .single();
-
   if (playerErr || !player) return { error: "Player not found" };
 
+  return {
+    supabase,
+    player: { ...player, analyzed_sources: (player.analyzed_sources as string[]) ?? [] },
+  };
+}
+
+/** Analyze a whole source's report. Podcasts go through analyzeEpisode instead. */
+export async function analyzeCommentary(
+  slug: string,
+  source: string,
+  sections: Section[]
+): Promise<Result> {
+  const loaded = await loadPlayer(slug);
+  if ("error" in loaded) return loaded;
+  const { supabase, player } = loaded;
+
+  if (isPodcastSource(source)) {
+    return { error: `${source} is a podcast: analyze its episodes one at a time.` };
+  }
+
   // Guard: already analyzed
-  const analyzedSources: string[] = (player.analyzed_sources as string[]) ?? [];
-  if (analyzedSources.includes(source)) {
+  if (player.analyzed_sources.includes(source)) {
     return { error: `${source} has already been analyzed. Remove it from analyzed_sources to re-run.` };
   }
 
+  // Build report text from sections
+  const reportText = sections
+    .map((s) => (s.title ? `${s.title}:\n${s.text}` : s.text))
+    .join("\n\n");
+
+  return extractAndSave(supabase, player, source, reportText, source);
+}
+
+/** Analyze one episode of a podcast source. The episode text is read from the database. */
+export async function analyzeEpisode(
+  slug: string,
+  source: string,
+  episodeTitle: string
+): Promise<Result> {
+  const loaded = await loadPlayer(slug);
+  if ("error" in loaded) return loaded;
+  const { supabase, player } = loaded;
+
+  if (!isPodcastSource(source)) return { error: `${source} is not a podcast source.` };
+  if (isEpisodeAnalyzed(player.analyzed_sources, source, episodeTitle)) {
+    return { error: "This episode has already been analyzed." };
+  }
+
+  const { data: row, error: rowErr } = await supabase
+    .from("commentary")
+    .select("sections")
+    .eq("player_id", player.id)
+    .eq("source", source)
+    .maybeSingle();
+  if (rowErr) return { error: rowErr.message };
+  const episode = ((row?.sections as Section[] | undefined) ?? []).find((s) => s.title === episodeTitle);
+  if (!episode) return { error: "Episode not found" };
+
+  return extractAndSave(
+    supabase, player, source, `${episodeTitle}:\n${episode.text}`, episodeKey(source, episodeTitle),
+  );
+}
+
+// ─── Extraction ───────────────────────────────────────────────────────────────
+
+/**
+ * Pull verbatim quotes from reportText into the player's skills_traits, tagged with
+ * the source's abbreviation, and add analyzedKey to analyzed_sources.
+ */
+async function extractAndSave(
+  supabase: Supabase,
+  player: PlayerRow,
+  source: string,
+  reportText: string,
+  analyzedKey: string,
+): Promise<Result> {
   // Resolve position → template → categories
   const template = resolveTemplate(player.position ?? "");
   if (!template) return { error: `No template configured for position: ${player.position}` };
@@ -70,11 +138,6 @@ export async function analyzeCommentary(
   if (!categories || categories.length === 0) {
     return { error: `No skills/traits categories configured for ${template}` };
   }
-
-  // Build report text from sections
-  const reportText = sections
-    .map((s) => (s.title ? `${s.title}:\n${s.text}` : s.text))
-    .join("\n\n");
 
   if (!reportText.trim()) return { error: "Report has no text content" };
 
@@ -160,7 +223,7 @@ ${reportText}`;
     .from("players")
     .update({
       skills_traits: updated,
-      analyzed_sources: [...analyzedSources, source],
+      analyzed_sources: [...player.analyzed_sources, analyzedKey],
     })
     .eq("id", player.id);
 
