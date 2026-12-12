@@ -76,7 +76,7 @@ export default function PlayerGrid({ players }: { players: PlayerIndex[] }) {
             <div className="mt-3 flex gap-4 text-xs text-gray-500">
               {p.height && <span>{p.height}</span>}
               {p.weight && <span>{p.weight} lbs</span>}
-              {p.age && <span>Age {p.age}</span>}
+              {p.age != null && <span>Age {p.age.toFixed(1)}</span>}
               {p.year && <span>{p.year}</span>}
             </div>
             {p.projected_round && (

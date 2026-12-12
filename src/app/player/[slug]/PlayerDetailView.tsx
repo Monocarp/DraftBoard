@@ -61,7 +61,7 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
           {[
             { label: "Height", value: p.height },
             { label: "Weight", value: p.weight ? `${p.weight} lbs` : null },
-            { label: "Age", value: p.age?.toString() },
+            { label: "Age", value: p.age?.toFixed(1) },
             { label: "Year", value: p.year },
             { label: "Games", value: p.games?.toString() },
             { label: "Snaps", value: p.snaps?.toLocaleString() },

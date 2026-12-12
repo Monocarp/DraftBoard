@@ -21,6 +21,7 @@ import { SOURCE_WEIGHTS, RANKING_SOURCES } from "./types";
 // Sources excluded from public display (legacy migration artifacts); shared with
 // the consensus formula.
 import { HIDDEN_SOURCES } from "./consensus";
+import { playerAge } from "./age";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -98,35 +99,31 @@ export async function getEnrichedBigBoard(): Promise<BigBoard> {
   const allSlugs = new Set<string>();
   [...board.consensus, ...board.bengals, ...board.expanded].forEach((p) => allSlugs.add(p.slug));
 
-  // Fetch ages + year from DB in one go (use fetchAll to avoid 1000-row limit)
+  // The old ages table (a spreadsheet import), used only when a player has
+  // neither a birth date nor a stored age (use fetchAll to avoid 1000-row limit)
   const ageRows = await fetchAll<{
     player_id: string; age_final: string | null;
-    players: { slug: string; year: string | null };
-  }>("ages", "player_id, age_final, players(slug, year)");
+    players: { slug: string } | null;
+  }>("ages", "player_id, age_final, players(slug)");
+  const legacyAges = new Map<string, string | null>();
+  for (const a of ageRows) if (a.players) legacyAges.set(a.players.slug, a.age_final);
 
-  const ageMap = new Map<string, { age_final: string | null; year: string | null }>();
-  for (const a of ageRows) {
-    const pl = (a as Record<string, unknown>).players as { slug: string; year: string | null } | null;
-    if (pl) ageMap.set(pl.slug, { age_final: a.age_final, year: pl.year });
-  }
-
-  // Also fetch year from players directly for those without an age row
-  const { data: playerRows, error: yearError } = await supabase
+  // Year, birth date and stored age from the players themselves
+  const { data: playerRows, error: playerError } = await supabase
     .from("players")
-    .select("slug, year")
+    .select("slug, year, dob, age, draft_year")
     .in("slug", [...allSlugs])
     .limit(1000);
-  if (yearError) console.error("Failed to fetch player years:", yearError.message);
-  const yearMap = new Map<string, string | null>();
-  for (const p of playerRows ?? []) yearMap.set(p.slug, p.year);
+  if (playerError) console.error("Failed to fetch player years and ages:", playerError.message);
+  const playerMap = new Map((playerRows ?? []).map((p) => [p.slug as string, p]));
 
   const enrich = <T extends { slug: string }>(players: T[]) =>
     players.map((p) => {
-      const age = ageMap.get(p.slug);
+      const pl = playerMap.get(p.slug);
       return {
         ...p,
-        year: age?.year ?? yearMap.get(p.slug) ?? null,
-        age: age?.age_final ?? null,
+        year: pl?.year ?? null,
+        age: playerAge(pl ?? {}, pl?.draft_year ?? null, { legacy: legacyAges.get(p.slug) }),
       };
     });
 
@@ -144,11 +141,11 @@ export async function getPlayers(): Promise<PlayerIndex[]> {
   // Only return players that have profiles (non-empty overview)
   const rows = await fetchAll<{
     name: string; slug: string; position: string | null; college: string | null;
-    height: string | null; weight: string | null; age: number | null;
+    height: string | null; weight: string | null; age: number | null; dob: string | null;
     year: string | null; projected_round: string | null; games: number | null;
   }>(
     "players",
-    "name, slug, position, college, height, weight, age, year, projected_round, games",
+    "name, slug, position, college, height, weight, age, dob, year, projected_round, games",
     (q) => q.not("overview", "eq", "{}").eq("draft_year", year),
   );
 
@@ -159,7 +156,7 @@ export async function getPlayers(): Promise<PlayerIndex[]> {
     college: r.college,
     height: r.height,
     weight: r.weight,
-    age: r.age,
+    age: playerAge(r, year),
     year: r.year,
     projected_round: r.projected_round,
     games: r.games,
@@ -222,7 +219,7 @@ export async function getPlayerProfile(slug: string): Promise<PlayerProfile | nu
     college: player.college,
     height: player.height,
     weight: player.weight,
-    age: player.age,
+    age: playerAge(player, player.draft_year),
     dob: player.dob,
     year: player.year,
     projected_round: player.projected_round,
@@ -448,8 +445,8 @@ export async function getPositionBoards(): Promise<Record<string, PositionBoardP
     pff_scores: Record<string, { value: string | number; percentile: number | null } | string | number>;
     athletic_scores: Record<string, string | number>;
     strengths: string | null; weaknesses: string | null;
-    players: { slug: string; name: string; position: string | null; college: string | null };
-  }>("position_board_entries", "player_id, position_group, pos_rank, height, weight, age, projected_role, projected_round, grades, pff_scores, athletic_scores, strengths, weaknesses, players!inner(slug, name, position, college)", (q) => q.eq("players.draft_year", year));
+    players: { slug: string; name: string; position: string | null; college: string | null; dob: string | null; age: number | null };
+  }>("position_board_entries", "player_id, position_group, pos_rank, height, weight, age, projected_role, projected_round, grades, pff_scores, athletic_scores, strengths, weaknesses, players!inner(slug, name, position, college, dob, age)", (q) => q.eq("players.draft_year", year));
 
   // Fetch live rankings for all board players in one query
   const playerIds = [...new Set(rows.map((r) => r.player_id))];
@@ -474,7 +471,7 @@ export async function getPositionBoards(): Promise<Record<string, PositionBoardP
 
   const boards: Record<string, PositionBoardPlayer[]> = {};
   for (const r of rows) {
-    const p = r.players as unknown as { slug: string; name: string; position: string | null; college: string | null };
+    const p = r.players as unknown as { slug: string; name: string; position: string | null; college: string | null; dob: string | null; age: number | null };
     const pRankings = rankingsByPlayer.get(r.player_id) || [];
 
     // Build overall_rankings and pos_rankings from live data
@@ -561,6 +558,8 @@ export async function getPositionBoards(): Promise<Record<string, PositionBoardP
       pffScores = renamed;
     }
 
+    // From the birth date when there is one; else the player's age, then the age saved with the entry
+    const age = playerAge({ dob: p.dob, age: p.age ?? r.age }, year);
     boards[r.position_group].push({
       name: p.name,
       slug: p.slug,
@@ -569,7 +568,7 @@ export async function getPositionBoards(): Promise<Record<string, PositionBoardP
       pos_rank: r.pos_rank,
       height: r.height,
       weight: r.weight,
-      age: r.age,
+      age: age == null ? null : age.toFixed(1),
       projected_role: r.projected_role,
       projected_round: r.projected_round,
       grades: r.grades ?? {},

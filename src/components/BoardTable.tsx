@@ -110,7 +110,7 @@ export default function BoardTable({
                   <PositionBadge position={p.position} />
                 </td>
                 <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden sm:table-cell">{p.school}</td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.age ?? "-"}</td>
+                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.age != null ? p.age.toFixed(1) : "-"}</td>
                 <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.year ?? "-"}</td>
               </tr>
             ))}
