@@ -20,7 +20,7 @@ import { SOURCE_WEIGHTS, RANKING_SOURCES } from "./types";
 
 // Sources excluded from public display (legacy migration artifacts); shared with
 // the consensus formula.
-import { HIDDEN_SOURCES } from "./consensus";
+import { HIDDEN_SOURCES, DEFAULT_CONSENSUS_SOURCES } from "./consensus";
 import { playerAge } from "./age";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -108,22 +108,51 @@ export async function getEnrichedBigBoard(): Promise<BigBoard> {
   const legacyAges = new Map<string, string | null>();
   for (const a of ageRows) if (a.players) legacyAges.set(a.players.slug, a.age_final);
 
-  // Year, birth date and stored age from the players themselves
+  // Year, birth date, stored age, size and projection from the players themselves
   const { data: playerRows, error: playerError } = await supabase
     .from("players")
-    .select("slug, year, dob, age, draft_year")
+    .select("id, slug, year, dob, age, draft_year, height, weight, projected_round")
     .in("slug", [...allSlugs])
     .limit(1000);
-  if (playerError) console.error("Failed to fetch player years and ages:", playerError.message);
+  if (playerError) console.error("Failed to fetch player details:", playerError.message);
   const playerMap = new Map((playerRows ?? []).map((p) => [p.slug as string, p]));
+
+  // Each player's best and worst rank among the consensus sources, to show
+  // how much the boards agree.
+  const consensusSources = new Set<string>(DEFAULT_CONSENSUS_SOURCES);
+  const ranksById = new Map<string, number[]>();
+  const sourcesSeen = new Set<string>();
+  const ids = (playerRows ?? []).map((p) => p.id as string);
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase
+      .from("player_rankings")
+      .select("player_id, source, overall_rank")
+      .in("player_id", ids.slice(i, i + 100))
+      .in("source", [...consensusSources])
+      .limit(1000); // 100 players × at most 7 sources stays under the 1,000-row cap
+    if (error) { console.error("Failed to fetch board ranks:", error.message); break; }
+    for (const r of data ?? []) {
+      const rank = typeof r.overall_rank === "number" ? r.overall_rank : parseInt(String(r.overall_rank), 10);
+      if (!Number.isFinite(rank) || rank < 1) continue;
+      sourcesSeen.add(r.source as string);
+      const list = ranksById.get(r.player_id as string) ?? [];
+      list.push(rank);
+      ranksById.set(r.player_id as string, list);
+    }
+  }
 
   const enrich = <T extends { slug: string }>(players: T[]) =>
     players.map((p) => {
       const pl = playerMap.get(p.slug);
+      const ranks = pl ? ranksById.get(pl.id as string) : undefined;
       return {
         ...p,
         year: pl?.year ?? null,
         age: playerAge(pl ?? {}, pl?.draft_year ?? null, { legacy: legacyAges.get(p.slug) }),
+        height: pl?.height ?? null,
+        weight: pl?.weight ?? null,
+        projected: pl?.projected_round ?? null,
+        rankRange: ranks?.length ? { best: Math.min(...ranks), worst: Math.max(...ranks), count: ranks.length } : null,
       };
     });
 
@@ -131,6 +160,7 @@ export async function getEnrichedBigBoard(): Promise<BigBoard> {
     consensus: enrich(board.consensus),
     bengals: enrich(board.bengals),
     expanded: enrich(board.expanded),
+    sources: DEFAULT_CONSENSUS_SOURCES.filter((s) => sourcesSeen.has(s)),
   };
 }
 

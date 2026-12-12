@@ -8,6 +8,11 @@ export interface BoardPlayer {
   slug: string;
   year?: string | null;
   age?: number | null;
+  height?: string | null;
+  weight?: string | null;
+  projected?: string | null;
+  /** Best and worst overall rank among the consensus sources that rank the player. */
+  rankRange?: { best: number; worst: number; count: number } | null;
 }
 
 export interface ExpandedBoardPlayer extends BoardPlayer {
@@ -20,6 +25,8 @@ export interface BigBoard {
   consensus: BoardPlayer[];
   bengals: BoardPlayer[];
   expanded: ExpandedBoardPlayer[];
+  /** The consensus sources that rank this class (for the board's description). */
+  sources?: string[];
 }
 
 export interface PlayerIndex {
@@ -214,26 +221,3 @@ export function normalizePosition(pos: string | null): string | null {
   return POS_ALIASES[upper] || upper;
 }
 
-export const POSITION_COLORS: Record<string, string> = {
-  QB: "bg-red-500/20 text-red-400 border-red-500/30",
-  RB: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  WR: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-  TE: "bg-orange-500/20 text-orange-400 border-orange-500/30",
-  OT: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-  OG: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30",
-  C: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30",
-  ED: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-  DT: "bg-pink-500/20 text-pink-400 border-pink-500/30",
-  LB: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
-  CB: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30",
-  SAF: "bg-teal-500/20 text-teal-400 border-teal-500/30",
-  K: "bg-gray-500/20 text-gray-400 border-gray-500/30",
-  P: "bg-gray-500/20 text-gray-400 border-gray-500/30",
-  S: "bg-teal-500/20 text-teal-400 border-teal-500/30",
-  ATH: "bg-amber-500/20 text-amber-400 border-amber-500/30",
-};
-
-export function getPositionColor(pos: string | null): string {
-  if (!pos) return "bg-gray-500/20 text-gray-400 border-gray-500/30";
-  return POSITION_COLORS[pos.toUpperCase()] || "bg-gray-500/20 text-gray-400 border-gray-500/30";
-}

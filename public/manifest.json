@@ -4,8 +4,8 @@
   "description": "Comprehensive NFL Draft Board — rankings, player profiles, mock drafts, and scouting reports.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0f1a",
-  "theme_color": "#0a0f1a",
+  "background_color": "#F3EFE6",
+  "theme_color": "#F3EFE6",
   "icons": [
     {
       "src": "/icons/icon-192.png",

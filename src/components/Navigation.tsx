@@ -15,6 +15,19 @@ const NAV_ITEMS = [
   { href: "/updates", label: "Updates" },
 ];
 
+const YEARS: DraftYear[] = [2026, 2027];
+
+function isActivePath(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+/** A small red dot after "Updates" when something was posted in the last day. */
+function NewDot() {
+  return (
+    <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" aria-label="new" />
+  );
+}
+
 export default function Navigation({
   userEmail, isAdmin, hasRecentUpdate, activeDraftYear, setActiveDraftYear,
 }: {
@@ -37,180 +50,148 @@ export default function Navigation({
     setYearPending(false);
   };
 
+  const yearSwitch = setActiveDraftYear && (
+    <div role="group" aria-label="Draft class" className="flex gap-0.5">
+      {YEARS.map((y) => (
+        <button
+          key={y}
+          type="button"
+          disabled={yearPending}
+          aria-pressed={activeDraftYear === y}
+          onClick={() => handleYearSwitch(y)}
+          className={`label-caps px-2.5 py-2 text-[13px] transition-colors disabled:opacity-60 ${
+            activeDraftYear === y ? "bg-ink text-paper" : "text-muted hover:text-ink"
+          }`}
+        >
+          {y}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <nav className="sticky top-0 z-50 border-b border-[#2a3a4e] bg-[#0d1320]/95 backdrop-blur-md">
+    <nav className="sticky top-0 z-50 border-b border-ink bg-paper">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500 font-bold text-white text-sm">
-              DB
-            </div>
-            <div>
-              <span className="text-lg font-bold text-white">{activeDraftYear ?? 2026} Draft Board</span>
-            </div>
+        <div className="flex min-h-16 items-center justify-between gap-6">
+          <Link href="/" className="font-serif text-[22px] sm:text-2xl font-semibold tracking-[-0.01em] text-ink hover:text-ink">
+            The Draft Board
           </Link>
 
           {/* Desktop nav */}
-          <div className="hidden sm:flex items-center gap-1">
+          <div className="hidden xl:flex items-center gap-6">
             {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
+              const active = isActivePath(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-orange-500/15 text-orange-400"
-                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  aria-current={active ? "page" : undefined}
+                  className={`label-caps py-1.5 text-[13px] border-b-2 transition-colors ${
+                    active ? "border-accent text-accent" : "border-transparent text-ink hover:text-accent"
                   }`}
                 >
                   {item.label}
-                  {item.href === "/updates" && hasRecentUpdate && !isActive && (
-                    <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-                    </span>
-                  )}
+                  {item.href === "/updates" && hasRecentUpdate && !active && <NewDot />}
                 </Link>
               );
             })}
+          </div>
 
-            {/* Admin link (admin only) */}
+          <div className="hidden xl:flex items-center gap-5">
             {isAdmin && (
-            <Link
-              href="/admin"
-              className={`ml-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                pathname.startsWith("/admin")
-                  ? "border-orange-500/40 bg-orange-500/15 text-orange-400"
-                  : "border-[#2a3a4e] text-gray-500 hover:text-gray-300 hover:border-gray-500"
-              }`}
-            >
-              Admin
-            </Link>
-            )}
-
-            {/* Draft year toggle */}
-            {setActiveDraftYear && (
-              <div className="ml-2 flex rounded-lg border border-[#2a3a4e] overflow-hidden opacity-90">
-                {([2026, 2027] as DraftYear[]).map((y) => (
-                  <button
-                    key={y}
-                    disabled={yearPending}
-                    onClick={() => handleYearSwitch(y)}
-                    className={`px-3 py-1.5 text-xs font-bold transition-colors ${
-                      activeDraftYear === y
-                        ? "bg-orange-500 text-white"
-                        : "bg-[#0d1320] text-gray-400 hover:text-white"
-                    }`}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* User auth */}
-            {userEmail ? (
-              <div className="ml-2 flex items-center gap-2">
-                <span className="text-xs text-gray-500 max-w-[120px] truncate" title={userEmail}>{userEmail}</span>
-                <button
-                  onClick={() => logoutUser()}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white border border-[#2a3a4e] hover:border-gray-500 transition-colors"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
               <Link
-                href="/login"
-                className="ml-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white border border-[#2a3a4e] hover:border-orange-500/50 transition-colors"
+                href="/admin"
+                className={`label-caps text-[13px] transition-colors ${
+                  pathname.startsWith("/admin") ? "text-accent" : "text-muted hover:text-ink"
+                }`}
               >
-                Sign In
+                Admin
+              </Link>
+            )}
+            {yearSwitch}
+            {userEmail ? (
+              <button
+                type="button"
+                onClick={() => logoutUser()}
+                title={`Signed in as ${userEmail}`}
+                className="label-caps text-[13px] text-ink hover:text-accent transition-colors"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link href="/login" className="label-caps text-[13px] text-ink hover:text-accent transition-colors">
+                Sign in
               </Link>
             )}
           </div>
 
-          {/* Mobile menu button */}
+          {/* Menu button (below desktop width) */}
           <button
+            type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="sm:hidden p-2 text-gray-400 hover:text-white"
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="xl:hidden -mr-2 p-2 text-ink hover:text-accent"
           >
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               {mobileOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6 18L18 6M6 6l12 12" />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 7h16M4 12h16M4 17h16" />
               )}
             </svg>
           </button>
         </div>
 
-        {/* Mobile nav */}
+        {/* Menu (below desktop width) */}
         {mobileOpen && (
-          <div className="sm:hidden pb-4 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`relative block px-4 py-2 rounded-lg text-sm font-medium ${
-                    isActive
-                      ? "bg-orange-500/15 text-orange-400"
-                      : "text-gray-400 hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                  {item.href === "/updates" && hasRecentUpdate && !isActive && (
-                    <span className="ml-1.5 inline-flex h-2 w-2 align-middle">
-                      <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-orange-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+          <div className="xl:hidden border-t border-rule pb-4">
+            <ul>
+              {NAV_ITEMS.map((item) => {
+                const active = isActivePath(pathname, item.href);
+                return (
+                  <li key={item.href} className="border-b border-rule">
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`block py-3 font-serif text-xl ${active ? "text-accent" : "text-ink"}`}
+                    >
+                      {item.label}
+                      {item.href === "/updates" && hasRecentUpdate && !active && <NewDot />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
 
-            <div className="border-t border-[#2a3a4e] mt-2 pt-2">
-              {isAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className={`block px-4 py-2 rounded-lg text-sm font-medium ${
-                  pathname.startsWith("/admin")
-                    ? "bg-orange-500/15 text-orange-400"
-                    : "text-gray-500 hover:text-white"
-                }`}
-              >
-                Admin
-              </Link>
-              )}
-
-              {userEmail ? (
-                <div className="px-4 py-2 flex items-center justify-between">
-                  <span className="text-xs text-gray-500 truncate max-w-[180px]" title={userEmail}>{userEmail}</span>
-                  <button
-                    onClick={() => { setMobileOpen(false); logoutUser(); }}
-                    className="text-xs text-gray-400 hover:text-white transition-colors"
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              {yearSwitch}
+              <div className="flex items-center gap-5">
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className={`label-caps text-[13px] ${pathname.startsWith("/admin") ? "text-accent" : "text-muted"}`}
                   >
-                    Sign Out
+                    Admin
+                  </Link>
+                )}
+                {userEmail ? (
+                  <button
+                    type="button"
+                    onClick={() => { setMobileOpen(false); logoutUser(); }}
+                    title={`Signed in as ${userEmail}`}
+                    className="label-caps text-[13px] text-ink"
+                  >
+                    Sign out
                   </button>
-                </div>
-              ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white"
-                >
-                  Sign In
-                </Link>
-              )}
+                ) : (
+                  <Link href="/login" onClick={() => setMobileOpen(false)} className="label-caps text-[13px] text-ink">
+                    Sign in
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         )}

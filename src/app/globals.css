@@ -1,46 +1,87 @@
 @import "tailwindcss";
 
-:root {
-  --bg-primary: #0a0f1a;
-  --bg-secondary: #111827;
-  --bg-card: #1a2332;
-  --bg-card-hover: #1f2b3d;
-  --border-color: #2a3a4e;
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent: #f97316;
-  --accent-dim: #f97316aa;
+/*
+ * "Draft guide" look: warm paper, black ink, serif type, ruled lines instead
+ * of boxes, and one deep red used sparingly. Use these names in classes
+ * (bg-paper, text-ink, text-muted, border-rule, text-accent, font-label…)
+ * rather than raw colours, so the palette can change in one place.
+ */
+@theme {
+  --color-paper: #F3EFE6;        /* page */
+  --color-paper-deep: #ECE6D9;   /* hover, selected, inset panels */
+  --color-paper-light: #F8F5EE;  /* inputs, raised panels */
+  --color-ink: #1B1A17;          /* text, strong rules, active controls */
+  --color-muted: #5E5A52;        /* secondary text (5.9:1 on paper) */
+  --color-faint: #8A8478;        /* placeholders and decoration only, not text that matters */
+  --color-rule: #D9D2C3;         /* hairlines between rows */
+  --color-accent: #9E2A1F;       /* deep red: active nav, eyebrow, warnings */
+  --color-accent-soft: #F0DDD6;  /* accent background tint */
+
+  /* Grade tiers, dark enough for text on paper */
+  --color-grade-elite: #1D4E89;
+  --color-grade-great: #2E6B3A;
+  --color-grade-good: #7A5C0E;
+  --color-grade-below: #9A4A15;
+  --color-grade-poor: #9E2A1F;
+
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-label: var(--font-archivo-narrow), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-serif);
 }
 
-@theme inline {
-  --color-background: var(--bg-primary);
-  --color-foreground: var(--text-primary);
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums;
 }
+
+::selection { background: var(--color-accent-soft); }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-secondary); }
-::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #3a4a5e; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--color-paper-deep); }
+::-webkit-scrollbar-thumb { background: #C9C0AE; border-radius: 5px; border: 2px solid var(--color-paper-deep); }
+::-webkit-scrollbar-thumb:hover { background: #B3A994; }
 
-.board-row { transition: background-color 0.15s ease; }
-.board-row:hover { background-color: var(--bg-card-hover); }
+.board-row { transition: background-color 0.12s ease; }
+.board-row:hover { background-color: var(--color-paper-deep); }
 
-main { animation: fadeIn 0.2s ease-out; }
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.tab-active { border-bottom: 2px solid var(--accent); color: var(--accent); }
+.tab-active { border-bottom: 2px solid var(--color-ink); color: var(--color-ink); }
 .commentary-text { white-space: pre-wrap; line-height: 1.7; }
 
-.stat-bar { height: 6px; border-radius: 3px; background: var(--border-color); overflow: hidden; }
-.stat-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.stat-bar { height: 5px; background: var(--color-rule); overflow: hidden; }
+.stat-bar-fill { height: 100%; transition: width 0.5s ease; }
+
+/* Small uppercase label type: nav, column heads, eyebrows.
+   In the components layer so utilities like tracking-* and font-* can override it. */
+@layer components {
+  .label-caps {
+    font-family: var(--font-label);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+/*
+ * The admin area keeps its original dark look for now. Everything under
+ * .admin-dark gets the old background and text colour back.
+ */
+.admin-dark {
+  color-scheme: dark;
+  color: #f3f4f6;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-variant-numeric: normal;
+}
+.admin-dark-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #0a0f1a;
+}
+.admin-dark ::selection { background: rgba(249, 115, 22, 0.35); }

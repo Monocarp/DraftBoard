@@ -12,15 +12,18 @@ export async function generateMetadata() {
 }
 
 export default async function PlayersPage() {
-  const players = await getPlayers();
+  const [players, year] = await Promise.all([getPlayers(), getActiveDraftYear()]);
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white">All Players</h1>
-        <p className="mt-1 text-gray-400">
+      <header className="mb-8 sm:mb-10">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">{year} NFL Draft · Directory</p>
+        <h1 className="mt-2.5 font-serif text-[40px] sm:text-[56px] font-normal leading-none tracking-[-0.02em] text-ink">
+          All Players
+        </h1>
+        <p className="mt-3 max-w-2xl font-serif text-lg italic leading-relaxed text-muted">
           {players.length} players with detailed scouting profiles.
         </p>
-      </div>
+      </header>
       <PlayerGrid players={players} />
     </div>
   );

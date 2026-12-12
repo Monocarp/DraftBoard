@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Newsreader, Archivo_Narrow } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
@@ -7,8 +7,22 @@ import { getLatestUpdateDate } from "@/lib/data";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getActiveDraftYear, setActiveDraftYear } from "@/lib/draft-year";
 
+// Inter stays for the admin area, which keeps its old look for now.
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+// Site type: Newsreader (serif, for text and numbers) and Archivo Narrow (labels).
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+});
+
+const archivoNarrow = Archivo_Narrow({
+  variable: "--font-archivo-narrow",
   subsets: ["latin"],
 });
 
@@ -17,7 +31,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0a0f1a",
+  themeColor: "#F3EFE6",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.json",
     appleWebApp: {
       capable: true,
-      statusBarStyle: "black-translucent",
+      statusBarStyle: "default",
       title: "Draft Board",
     },
     icons: {
@@ -54,10 +68,11 @@ export default async function RootLayout({
   const activeDraftYear = await getActiveDraftYear();
 
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.variable} antialiased bg-[#0a0f1a] text-gray-100`}>
+    // Font variables go on <html> so the theme's font names (defined on :root) can use them.
+    <html lang="en" className={`${inter.variable} ${newsreader.variable} ${archivoNarrow.variable}`}>
+      <body className="antialiased bg-paper text-ink">
         <Navigation userEmail={user?.email ?? null} isAdmin={isAdmin} hasRecentUpdate={hasRecentUpdate} activeDraftYear={activeDraftYear} setActiveDraftYear={setActiveDraftYear} />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           {children}
         </main>
         <Analytics />

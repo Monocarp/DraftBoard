@@ -9,15 +9,29 @@ import type { BigBoard, BoardPlayer } from "@/lib/types";
 
 type TabKey = "consensus" | "bengals" | "expanded" | "myboard";
 
+const TAB_LABELS: Record<Exclude<TabKey, "myboard">, string> = {
+  consensus: "Consensus",
+  bengals: "Bengals",
+  expanded: "Expanded",
+};
+
+const SOURCE_NAMES: Record<string, string> = { CBS: "CBS Sports" };
+
+/** "PFF, ESPN and CBS Sports" */
+function listSources(sources: string[]): string {
+  const names = sources.map((s) => SOURCE_NAMES[s] ?? s);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 export default function BigBoardPage({
   board,
-  profileCount,
   userBoard,
   isLoggedIn,
   draftYear,
 }: {
   board: BigBoard;
-  profileCount: number;
+  profileCount?: number;
   userBoard?: BoardPlayer[] | null;
   isLoggedIn?: boolean;
   draftYear?: number;
@@ -25,92 +39,73 @@ export default function BigBoardPage({
   const [activeTab, setActiveTab] = useState<TabKey>("consensus");
 
   const showMyBoard = isLoggedIn && userBoard != null;
+  const year = draftYear ?? 2027;
+  // Boards with nobody on them for this class are left out.
+  const boardTabs = (["consensus", "bengals", "expanded"] as const).filter(
+    (key) => key === "consensus" || board[key].length > 0,
+  );
+  const sources = board.sources ?? [];
+
+  const tabClass = (active: boolean) =>
+    `-mb-px border-b-2 py-2.5 font-serif text-lg transition-colors ${
+      active ? "border-ink font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
+    }`;
 
   return (
-    <div className="flex flex-col items-center w-full">
-      {/* Header */}
-      <div className="mb-4 sm:mb-6 w-full max-w-3xl mx-auto">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">{draftYear ?? 2027} NFL Draft Board</h1>
-        <p className="mt-1 text-sm sm:text-base text-gray-400">
-          Comprehensive big board aggregating rankings from 15+ sources.
+    <div>
+      <header className="mb-8 sm:mb-10">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">{year} NFL Draft · Consensus</p>
+        <h1 className="mt-2.5 font-serif text-[44px] sm:text-[64px] font-normal leading-none tracking-[-0.02em] text-ink">
+          The Big Board
+        </h1>
+        <p className="mt-3.5 max-w-2xl font-serif text-lg sm:text-[19px] italic leading-relaxed text-muted">
+          {board.consensus.length} prospects
+          {sources.length > 0 ? `, ranked by blending ${listSources(sources)}.` : "."}
         </p>
-      </div>
+      </header>
 
-      {/* Stats row */}
-      <div className="mb-4 sm:mb-6 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 w-full max-w-3xl mx-auto">
-        {[
-          { label: "Consensus Board", value: board.consensus.length },
-          { label: "Bengals Board", value: board.bengals.length },
-          { label: "Expanded Board", value: board.expanded.length },
-          { label: "Player Profiles", value: profileCount },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-3 sm:p-4"
-          >
-            <p className="text-xl sm:text-2xl font-bold text-white">{stat.value}</p>
-            <p className="text-xs text-gray-500">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Board tabs */}
-      <div className="mb-4 flex flex-wrap gap-1 rounded-lg bg-[#111827] border border-[#2a3a4e] p-1 w-fit mx-auto">
-        {(["consensus", "bengals", "expanded"] as const).map((key) => (
+      <nav aria-label="Boards" className="flex flex-wrap gap-x-7 border-b border-rule">
+        {boardTabs.map((key) => (
           <button
             key={key}
+            type="button"
+            aria-pressed={activeTab === key}
             onClick={() => setActiveTab(key)}
-            className={`rounded-md px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-              activeTab === key
-                ? "bg-orange-500 text-white"
-                : "text-gray-400 hover:text-white"
-            }`}
+            className={tabClass(activeTab === key)}
           >
-            {key.charAt(0).toUpperCase() + key.slice(1)}
-            <span className="hidden sm:inline"> Board</span>
+            {TAB_LABELS[key]}
           </button>
         ))}
-
-        {/* My Board tab (logged in) */}
         {showMyBoard && (
           <button
+            type="button"
+            aria-pressed={activeTab === "myboard"}
             onClick={() => setActiveTab("myboard")}
-            className={`rounded-md px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-              activeTab === "myboard"
-                ? "bg-blue-500 text-white"
-                : "text-blue-400/60 hover:text-blue-400"
-            }`}
+            className={tabClass(activeTab === "myboard")}
           >
-            My Board
-            <span className="ml-1.5 text-xs opacity-70">({userBoard?.length ?? 0})</span>
+            My board <span className="text-base font-normal text-muted">({userBoard?.length ?? 0})</span>
           </button>
         )}
-
-        {/* Sign in prompt (not logged in) */}
         {!isLoggedIn && (
-          <Link
-            href="/login"
-            className="rounded-md px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-gray-500 hover:text-blue-400 transition-colors flex items-center gap-1"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            My Board
+          <Link href="/login" className={tabClass(false)}>
+            My board <span className="text-base italic">(sign in)</span>
           </Link>
         )}
-      </div>
+      </nav>
 
-      <div className="w-full max-w-4xl mx-auto">
-        {activeTab === "consensus" ? (
-          <BoardTable players={board.consensus} title="Consensus Big Board" />
-        ) : activeTab === "bengals" ? (
-          <BoardTable players={board.bengals} title="Bengals Big Board" />
-        ) : activeTab === "expanded" ? (
-          <ExpandedBoardTable players={board.expanded} title="Expanded Big Board" />
-        ) : activeTab === "myboard" && userBoard ? (
+      {activeTab === "consensus" ? (
+        <BoardTable players={board.consensus} title="Consensus big board" />
+      ) : activeTab === "bengals" ? (
+        <BoardTable players={board.bengals} title="Bengals big board" />
+      ) : activeTab === "expanded" ? (
+        <div className="mt-6">
+          <ExpandedBoardTable players={board.expanded} title="Expanded big board" />
+        </div>
+      ) : activeTab === "myboard" && userBoard ? (
+        <div className="mt-6">
           <UserBoardEditor initialPlayers={userBoard} consensusBoard={board.consensus} />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

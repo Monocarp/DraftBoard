@@ -2,22 +2,23 @@ import Link from "next/link";
 
 export default function PlayerNotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center">
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-12 text-center max-w-md">
-        <h1 className="text-4xl font-bold text-white mb-4">Profile In Progress</h1>
-        <p className="text-gray-400 mb-6">
-          This player's full profile is still being compiled. Check back soon!
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-6 py-3 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Return to Big Board
-        </Link>
-      </div>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
+      <p className="label-caps text-xs tracking-[0.14em] text-accent">Player profile</p>
+      <h1 className="mt-2.5 font-serif text-[40px] sm:text-[56px] font-normal leading-none tracking-[-0.02em] text-ink">
+        Profile In Progress
+      </h1>
+      <p className="mt-4 max-w-md font-serif text-lg italic leading-relaxed text-muted">
+        This player&rsquo;s full profile is still being compiled. Check back soon!
+      </p>
+      <Link
+        href="/"
+        className="label-caps mt-8 inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent"
+      >
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Return to Big Board
+      </Link>
     </div>
   );
 }

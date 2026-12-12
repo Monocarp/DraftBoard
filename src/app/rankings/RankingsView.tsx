@@ -7,6 +7,19 @@ import { normalizePosition, ALL_POSITIONS } from "@/lib/types";
 import { consensusScore, rankListSizes, DEFAULT_CONSENSUS_SOURCES } from "@/lib/consensus";
 import type { RankingEntry } from "@/lib/types";
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Rank tiers, best to worst, in the grade colours. */
+function rankColor(rank: number): string {
+  if (rank <= 15) return "text-grade-elite font-semibold";
+  if (rank <= 50) return "text-grade-great";
+  if (rank <= 100) return "text-grade-good";
+  if (rank <= 200) return "text-grade-below";
+  return "text-grade-poor";
+}
+
+const th = "label-caps pb-2.5 text-[11px] font-semibold text-muted";
+
 export default function RankingsView({ rankings, sourceDates }: { rankings: RankingEntry[]; sourceDates: Record<string, string> }) {
   const [search, setSearch] = useState("");
   const [posFilter, setPosFilter] = useState("ALL");
@@ -50,14 +63,14 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
     }
   };
 
-  // Format date from "2026-02-03 00:00:00" to "2/3"
+  // Format date from "2026-02-03 00:00:00" to "Feb 3, 2026" (some sources are from a previous year)
   const formatDate = (dateStr: string) => {
     if (!dateStr) return "";
-    const match = dateStr.match(/^\d{4}-(\d{2})-(\d{2})/);
+    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (match) {
-      const month = parseInt(match[1], 10);
-      const day = parseInt(match[2], 10);
-      return `${month}/${day}`;
+      const month = MONTHS[parseInt(match[2], 10) - 1];
+      const day = parseInt(match[3], 10);
+      if (month) return `${month} ${day}, ${match[1]}`;
     }
     return dateStr;
   };
@@ -133,142 +146,182 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
 
   return (
     <div>
-      <div className="mb-4 sm:mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">Rankings</h1>
-        <p className="mt-1 text-sm sm:text-base text-gray-400">
+      <header className="mb-8 sm:mb-10">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Multi-source rankings</p>
+        <h1 className="mt-2.5 font-serif text-[40px] sm:text-[56px] font-normal leading-none tracking-[-0.02em] text-ink">
+          Rankings
+        </h1>
+        <p className="mt-3 max-w-2xl font-serif text-lg italic leading-relaxed text-muted">
           {rankings.length} players tracked across {sources.length} ranking sources.
         </p>
-      </div>
+      </header>
 
-      {/* Source Selector */}
-      <div className="mb-4 rounded-xl border border-[#2a3a4e] bg-[#111827] p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-white">Ranking Sources</h3>
+      {/* Source selector */}
+      <section aria-labelledby="ranking-sources-heading" className="mb-8 border-t border-ink pt-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 id="ranking-sources-heading" className="label-caps text-[13px] text-ink">Sources</h2>
           <button
+            type="button"
             onClick={toggleAllSources}
-            className="text-xs text-orange-400 hover:text-orange-300 transition-colors"
+            className="label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
           >
-            {selectedSources.size === sources.length ? "Deselect All" : "Select All"}
+            {selectedSources.size === sources.length ? "Deselect all" : "Select all"}
           </button>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+        <div role="group" aria-labelledby="ranking-sources-heading" className="mt-4 flex flex-wrap gap-x-7 gap-y-3.5">
           {sources.map((source) => (
             <label
               key={source}
-              className="flex items-center gap-2 text-xs text-gray-300 hover:text-white cursor-pointer"
+              className="flex cursor-pointer items-start gap-2"
               title={sourceDates[source] ? `Updated: ${sourceDates[source]}` : undefined}
             >
               <input
                 type="checkbox"
                 checked={selectedSources.has(source)}
                 onChange={() => toggleSource(source)}
-                className="rounded border-[#2a3a4e] bg-[#0d1117] text-orange-500 focus:ring-orange-500/50 focus:ring-offset-0"
+                className="mt-[3px] h-4 w-4 shrink-0 cursor-pointer accent-ink"
               />
-              <div className="flex flex-col">
-                <span>{source}</span>
+              <span className="flex flex-col leading-tight">
+                <span className="font-serif text-base text-ink">{source}</span>
                 {sourceDates[source] && (
-                  <span className="text-[10px] text-gray-500">{formatDate(sourceDates[source])}</span>
+                  <span className="mt-0.5 font-serif text-[13px] tabular-nums text-muted">{formatDate(sourceDates[source])}</span>
                 )}
-              </div>
+              </span>
             </label>
           ))}
         </div>
-        <p className="mt-3 text-xs text-gray-500">
-          {selectedSources.size} of {sources.length} sources selected • Average calculated from selected sources
+        <p className="mt-4 font-serif text-[15px] italic text-muted">
+          {selectedSources.size} of {sources.length} sources selected · Average calculated from selected sources.
         </p>
-      </div>
+      </section>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search players..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#111827] py-2 pl-10 pr-4 text-sm text-white placeholder-gray-500 focus:border-orange-500/50 focus:outline-none"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div role="group" aria-label="Position" className="flex flex-wrap gap-0.5">
           {visiblePositions.map((pos) => (
             <button
               key={pos}
+              type="button"
+              aria-pressed={posFilter === pos}
               onClick={() => setPosFilter(pos)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                posFilter === pos
-                  ? "bg-orange-500 text-white"
-                  : "bg-[#1a2332] text-gray-400 hover:text-white border border-[#2a3a4e]"
+              className={`label-caps px-2.5 py-2 text-xs transition-colors ${
+                posFilter === pos ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"
               }`}
             >
               {pos}
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Sort by source */}
-      <div className="mb-4 flex items-center gap-2">
-        <span className="text-xs text-gray-500">Sort by:</span>
-        <select
-          value={sortSource}
-          onChange={(e) => setSortSource(e.target.value)}
-          className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-1.5 text-xs text-white focus:outline-none"
-        >
-          {sortOptions.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
+        <div className="flex w-full flex-wrap items-end gap-x-6 gap-y-3 sm:w-auto">
+          <label className="block w-full sm:w-64">
+            <span className="sr-only">Search players or schools</span>
+            <input
+              type="search"
+              placeholder="Search players or schools"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full border-0 border-b border-ink bg-transparent px-0.5 py-2 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+            />
+          </label>
+          {/* Sort by source */}
+          <label className="flex items-center gap-2.5">
+            <span className="label-caps text-[11px] text-muted">Sort by</span>
+            <select
+              value={sortSource}
+              onChange={(e) => setSortSource(e.target.value)}
+              className="border border-rule bg-paper-light px-3 py-2.5 font-serif text-base text-ink focus:border-ink focus:outline-none"
+            >
+              {sortOptions.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
       {/* Rankings table */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#111827] overflow-x-auto">
-        <table className="w-full">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <caption className="sr-only">Rankings by source</caption>
           <thead>
-            <tr className="border-b border-[#2a3a4e] text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-              <th className="px-2 sm:px-3 py-2 sm:py-3 w-12">Rank</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3">Player</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 w-16">Pos</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden sm:table-cell">School</th>
-              {displaySources.map((s) => (
-                <th
-                  key={s}
-                  className={`px-1.5 sm:px-3 py-2 sm:py-3 ${getSourceWidth()} text-center cursor-pointer hover:text-orange-400 transition-colors whitespace-nowrap overflow-hidden ${sortSource === s ? "text-orange-400" : ""}`}
-                  onClick={() => setSortSource(s)}
-                  title={s}
-                >
-                  {getSourceDisplay(s)}
-                </th>
-              ))}
+            <tr className="border-b-[1.5px] border-ink">
+              <th
+                scope="col"
+                aria-sort={sortSource === "Consensus" ? "ascending" : undefined}
+                className={`${th} w-12 sm:w-16 pr-3 text-left`}
+              >
+                Rank
+              </th>
+              <th scope="col" className={`${th} pr-3 text-left`}>Player</th>
+              <th scope="col" className={`${th} w-12 sm:w-16 pr-3 text-left`}>Pos</th>
+              <th scope="col" className={`${th} hidden sm:table-cell pr-3 text-left`}>School</th>
+              {displaySources.map((s) => {
+                const label = getSourceDisplay(s);
+                const sorted = sortSource === s;
+                return (
+                  <th
+                    key={s}
+                    scope="col"
+                    aria-sort={sorted ? "ascending" : undefined}
+                    className={`${th} ${getSourceWidth()} px-1.5 sm:px-2.5 text-right whitespace-nowrap`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSortSource(s)}
+                      title={s}
+                      className={`label-caps text-[11px] font-semibold transition-colors ${
+                        sorted ? "text-ink underline decoration-[1.5px] underline-offset-4" : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {label === s ? (
+                        s
+                      ) : (
+                        <>
+                          <span aria-hidden="true">{label}</span>
+                          <span className="sr-only">{s}</span>
+                        </>
+                      )}
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#2a3a4e]/50">
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {processed.map((r, i) => (
-              <tr key={r.slug + i} className="board-row">
-                <td className="px-2 sm:px-3 py-2">
-                  <span className={`text-xs font-bold ${r.consensus === null ? "text-gray-600" : r.consensus <= 15 ? "text-purple-400" : r.consensus <= 50 ? "text-green-400" : r.consensus <= 100 ? "text-yellow-400" : r.consensus <= 200 ? "text-gray-400" : "text-red-400"}`}>
-                    {r.consensus !== null ? r.consensus : "—"}
-                  </span>
+              <tr key={r.slug + i} className="board-row border-b border-rule">
+                <td className={`py-2.5 pr-3 text-xl sm:text-2xl leading-none ${r.consensus !== null ? rankColor(r.consensus) : ""}`}>
+                  {r.consensus !== null ? r.consensus : <span className="text-muted">—</span>}
                 </td>
-                <td className="px-2 sm:px-3 py-2">
-                  <Link href={`/player/${r.slug}`} className="text-xs sm:text-sm font-semibold text-white hover:text-orange-400 transition-colors">
+                <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                  <Link
+                    href={`/player/${r.slug}`}
+                    className="block text-base sm:text-lg font-semibold leading-tight text-ink hover:text-accent transition-colors"
+                  >
                     {r.player}
                   </Link>
-                </td>
-                <td className="px-2 sm:px-3 py-2">
+                  {r.school && (
+                    <span className="label-caps mt-0.5 block text-[11px] font-medium text-muted sm:hidden">{r.school}</span>
+                  )}
+                </th>
+                <td className="py-2.5 pr-3">
                   <PositionBadge position={r.position} />
                 </td>
-                <td className="px-2 sm:px-3 py-2 text-xs text-gray-400 hidden sm:table-cell">{r.school}</td>
+                <td className="label-caps hidden sm:table-cell py-2.5 pr-3 text-xs font-medium text-muted">
+                  {r.school || "—"}
+                </td>
                 {displaySources.map((s) => {
                   const val = r.source_rankings[s];
                   const num = typeof val === "number" ? val : null;
                   return (
-                    <td key={s} className="px-1.5 sm:px-3 py-2 text-center">
-                      <span className={`text-xs font-medium ${num && num <= 15 ? "text-purple-400" : num && num <= 50 ? "text-green-400" : num && num <= 100 ? "text-yellow-400" : num && num <= 200 ? "text-gray-300" : num ? "text-red-400" : "text-gray-600"}`}>
-                        {num ? Math.round(num) : val === "Unranked" ? "NR" : "—"}
-                      </span>
+                    <td key={s} className="px-1.5 sm:px-2.5 py-2.5 text-right text-base sm:text-[17px]">
+                      {num ? (
+                        <span className={rankColor(num)}>{Math.round(num)}</span>
+                      ) : val === "Unranked" ? (
+                        <span className="text-muted" title="Unranked">NR</span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
                     </td>
                   );
                 })}
@@ -276,13 +329,19 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
             ))}
           </tbody>
         </table>
+        {processed.length === 0 && (
+          <p className="py-12 text-center font-serif text-lg italic text-muted">
+            No players match your search.
+          </p>
+        )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between">
-        <p className="text-xs text-gray-600">Showing {processed.length} players</p>
+      <div className="mt-3.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <p className="font-serif text-[15px] italic text-muted">Showing {processed.length} players.</p>
         <button
+          type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="text-xs text-orange-400 hover:text-orange-300 transition-colors"
+          className="label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
         >
           {showAll ? "Show top 300" : `Show all ${rankings.length}`}
         </button>

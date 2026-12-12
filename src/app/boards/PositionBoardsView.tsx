@@ -4,12 +4,16 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import type { PositionBoardPlayer } from "@/lib/types";
 import { getGradeColor, getPffColorByPercentile, parseGradeValue, PLAIN } from "@/lib/colors";
+import { formatProjection } from "@/components/BoardTable";
 import {
   setUserPositionRanks,
   clearUserPositionRanks,
 } from "@/app/user-board/actions";
 
 const BOARD_ORDER = ["CB", "DT", "ED", "LB", "IOL", "OT", "SAF", "TE", "WR"];
+
+const th = "label-caps pb-2.5 text-left text-[11px] font-semibold text-muted";
+const cell = "py-3 text-[17px]";
 
 type UserRanksMap = Record<string, Array<{ player_id: string; slug: string; rank: number }>> | null;
 
@@ -61,6 +65,7 @@ export default function PositionBoardsView({
 
   const players = myMode && isLoggedIn ? getUserOrderedPlayers() : defaultPlayers;
   const hasUserRanks = !!(localUserOrder[activeBoard]?.length);
+  const isDraggable = !!(myMode && isLoggedIn && hasUserRanks);
 
   const toggleExpandAll = () => {
     if (expandedRows.size === players.length) {
@@ -134,35 +139,44 @@ export default function PositionBoardsView({
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-4 sm:mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">Position Boards</h1>
-        <p className="mt-1 text-sm sm:text-base text-gray-400">
+      <header className="mb-8 sm:mb-10">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Scouting</p>
+        <h1 className="mt-2.5 font-serif text-[40px] sm:text-[56px] font-normal leading-none tracking-[-0.02em] text-ink">
+          Position Boards
+        </h1>
+        <p className="mt-3 max-w-2xl font-serif text-lg italic leading-relaxed text-muted">
           Detailed positional scouting boards with grades, PFF scores, athletic data, and scouting notes.
         </p>
-      </div>
+      </header>
 
       {/* Board selector */}
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg bg-[#111827] border border-[#2a3a4e] p-1">
-          {BOARD_ORDER.filter((pos) => boards[pos]).map((pos) => (
-            <button
-              key={pos}
-              onClick={() => { setActiveBoard(pos); setExpandedRows(new Set()); }}
-              className={`rounded-md px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-                activeBoard === pos
-                  ? "bg-orange-500 text-white"
-                  : "text-gray-400 hover:text-white"
-              }`}
-            >
-              {pos} <span className="text-xs opacity-60">({boards[pos].length})</span>
-            </button>
-          ))}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div role="group" aria-label="Position group" className="flex flex-wrap gap-0.5">
+          {BOARD_ORDER.filter((pos) => boards[pos]).map((pos) => {
+            const active = activeBoard === pos;
+            return (
+              <button
+                key={pos}
+                type="button"
+                aria-pressed={active}
+                onClick={() => { setActiveBoard(pos); setExpandedRows(new Set()); }}
+                className={`label-caps px-2.5 py-2 text-xs transition-colors ${
+                  active ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"
+                }`}
+              >
+                {pos}{" "}
+                <span className={`ml-0.5 font-medium tabular-nums ${active ? "text-paper/70" : "text-muted"}`}>
+                  {boards[pos].length}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        
+
         <button
+          type="button"
           onClick={toggleExpandAll}
-          className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-4 py-2 text-sm font-medium text-gray-400 hover:text-white hover:border-orange-500/50 transition-colors"
+          className="label-caps py-2 text-xs text-muted transition-colors hover:text-ink"
         >
           {allExpanded ? "Collapse All" : "Expand All"}
         </button>
@@ -170,30 +184,32 @@ export default function PositionBoardsView({
 
       {/* My Rankings toggle + controls */}
       {isLoggedIn && (
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <button
+            type="button"
+            aria-pressed={myMode}
             onClick={() => setMyMode((v) => !v)}
-            className={`rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
-              myMode
-                ? "bg-blue-500/20 border-blue-500/50 text-blue-300"
-                : "border-[#2a3a4e] bg-[#111827] text-gray-400 hover:text-white hover:border-blue-500/50"
+            className={`label-caps border border-ink px-4 py-2.5 text-[13px] transition-colors ${
+              myMode ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"
             }`}
           >
-            {myMode ? "✓ My Rankings" : "My Rankings"}
+            {myMode && <span aria-hidden="true">✓ </span>}My Rankings
           </button>
 
           {myMode && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <button
+                type="button"
                 onClick={handleCopyDefault}
-                className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-2 text-xs font-medium text-gray-400 hover:text-blue-300 hover:border-blue-500/50 transition-colors"
+                className="label-caps py-2 text-xs text-ink transition-colors hover:text-accent"
               >
                 Copy Default Order
               </button>
               {hasUserRanks && (
                 <button
+                  type="button"
                   onClick={handleClear}
-                  className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-2 text-xs font-medium text-gray-400 hover:text-red-400 hover:border-red-500/50 transition-colors"
+                  className="label-caps py-2 text-xs text-accent transition-colors hover:text-ink"
                 >
                   Clear My Ranks
                 </button>
@@ -202,18 +218,21 @@ export default function PositionBoardsView({
           )}
 
           {isPending && (
-            <span className="text-xs text-blue-400 animate-pulse self-center">Saving...</span>
+            <span className="font-serif text-[15px] italic text-muted">Saving...</span>
           )}
         </div>
       )}
 
       {/* Empty state for My Rankings */}
       {myMode && isLoggedIn && !hasUserRanks && (
-        <div className="mb-4 rounded-xl border border-dashed border-blue-500/30 bg-blue-500/5 py-8 text-center">
-          <p className="text-sm text-gray-400 mb-2">You haven&apos;t ranked {activeBoard} players yet.</p>
+        <div className="mb-6 py-8 text-center">
+          <p className="mb-4 font-serif text-lg italic text-muted">
+            You haven&apos;t ranked {activeBoard} players yet.
+          </p>
           <button
+            type="button"
             onClick={handleCopyDefault}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
+            className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent"
           >
             Start from Default Order
           </button>
@@ -221,31 +240,32 @@ export default function PositionBoardsView({
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#2a3a4e] bg-[#111827]">
-        <table className="w-full">
-          <thead className="sticky top-0 z-10 bg-[#111827]">
-            <tr className="border-b border-[#2a3a4e] text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-              {myMode && isLoggedIn && hasUserRanks && (
-                <th className="px-2 sm:px-3 py-2 sm:py-3 w-8"></th>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <caption className="sr-only">
+            {activeBoard} position board{myMode && isLoggedIn ? " (your ranking)" : ""}
+          </caption>
+          <thead>
+            <tr className="border-b-[1.5px] border-ink">
+              {isDraggable && (
+                <th scope="col" className={`${th} w-7 pr-2`}><span className="sr-only">Drag to reorder</span></th>
               )}
-              <th className="px-2 sm:px-3 py-2 sm:py-3 w-8 sm:w-10"></th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 w-8 sm:w-10">#</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3">Player</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden sm:table-cell">School</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden md:table-cell">Ht / Wt</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden md:table-cell">Age</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden lg:table-cell">Prj Round</th>
-              <th className="px-2 sm:px-3 py-2 sm:py-3 hidden lg:table-cell">Role</th>
-              {myMode && isLoggedIn && hasUserRanks && (
-                <th className="px-2 sm:px-3 py-2 sm:py-3 w-8"></th>
+              <th scope="col" className={`${th} w-8 pr-2`}><span className="sr-only">Details</span></th>
+              <th scope="col" className={`${th} w-11 sm:w-14 pr-3`}>#</th>
+              <th scope="col" className={`${th} pr-3`}>Player</th>
+              <th scope="col" className={`${th} hidden md:table-cell pr-3 text-right`}>Ht / Wt</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-16 pr-3 text-right`}>Age</th>
+              <th scope="col" className={`${th} hidden lg:table-cell w-36 pl-6 pr-3`}>Prj Round</th>
+              <th scope="col" className={`${th} hidden lg:table-cell pr-3`}>Role</th>
+              {isDraggable && (
+                <th scope="col" className={`${th} w-8`}><span className="sr-only">Remove</span></th>
               )}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {players.map((p, idx) => {
               const isExpanded = expandedRows.has(p.slug);
-              const isDraggable = myMode && isLoggedIn && hasUserRanks;
-              const colSpan = isDraggable ? 10 : 8;
+              const colSpan = isDraggable ? 9 : 7;
               return (
                 <PlayerRow
                   key={p.slug + idx}
@@ -268,10 +288,10 @@ export default function PositionBoardsView({
           </tbody>
         </table>
         {players.length === 0 && !myMode && (
-          <div className="py-12 text-center text-gray-500">No players on this board.</div>
+          <p className="py-12 text-center font-serif text-lg italic text-muted">No players on this board.</p>
         )}
       </div>
-      <p className="mt-2 text-xs text-gray-600">
+      <p className="mt-3.5 font-serif text-[15px] italic text-muted">
         {players.length} players on the {activeBoard} board{myMode && isLoggedIn ? " (your ranking)" : ""}
       </p>
     </div>
@@ -315,86 +335,94 @@ function PlayerRow({
         onDragOver={onDragOver}
         onDrop={onDrop}
         onDragEnd={onDragEnd}
-        className={`border-b border-[#2a3a4e]/50 board-row ${
+        className={`board-row border-b border-rule ${
           draggable ? "cursor-grab active:cursor-grabbing" : ""
         } ${
           isDragging
             ? "opacity-40"
             : isDragOver
-              ? "bg-blue-500/10 border-t-2 border-blue-500"
-              : ""
+              ? "border-t-2 border-t-ink bg-paper-deep"
+              : isExpanded
+                ? "bg-paper-deep"
+                : ""
         }`}
       >
         {draggable && (
-          <td className="px-2 sm:px-3 py-2 sm:py-3">
-            <svg className="h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+          <td className="py-3 pr-2 text-muted">
+            <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 8h16M4 16h16" />
             </svg>
           </td>
         )}
-        <td className="px-2 sm:px-3 py-2 sm:py-3">
+        <td className="py-3 pr-2">
           <button
+            type="button"
             onClick={onToggle}
-            className="text-gray-400 hover:text-orange-400 transition-colors"
-            aria-label={isExpanded ? "Collapse" : "Expand"}
+            aria-expanded={isExpanded}
+            aria-label={`${isExpanded ? "Collapse" : "Expand"} ${p.name}`}
+            className="-ml-1 p-1 text-muted transition-colors hover:text-accent"
           >
             <svg
+              aria-hidden="true"
               className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 5l7 7-7 7" />
             </svg>
           </button>
         </td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 text-sm font-bold text-gray-500">{draggable ? rank : (p.pos_rank ?? rank)}</td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3">
+        <td className="py-3 pr-3 text-2xl sm:text-[30px] leading-none">{draggable ? rank : (p.pos_rank ?? rank)}</td>
+        <th scope="row" className="py-3 pr-3 text-left font-normal">
           <Link
             href={`/player/${p.slug}`}
-            className="text-xs sm:text-sm font-semibold text-white hover:text-orange-400 transition-colors"
+            className="block text-lg sm:text-[21px] font-semibold leading-tight text-ink transition-colors hover:text-accent"
           >
             {p.name}
           </Link>
-        </td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 text-sm text-gray-400 hidden sm:table-cell">{p.school}</td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 text-xs text-gray-400 hidden md:table-cell">
-          {p.height && p.weight ? `${p.height} / ${p.weight}` : p.height || p.weight || "—"}
-        </td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 text-xs text-gray-400 hidden md:table-cell">{p.age || "—"}</td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 hidden lg:table-cell">
-          {p.projected_round ? (
-            <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium bg-blue-900/40 text-blue-200 border border-blue-700/50">
-              {p.projected_round}
-            </span>
-          ) : (
-            <span className="text-xs text-gray-400">—</span>
+          {p.school && (
+            <span className="label-caps mt-0.5 block text-[11px] sm:text-xs font-medium text-muted">{p.school}</span>
           )}
+        </th>
+        <td className={`${cell} hidden md:table-cell whitespace-nowrap pr-3 text-right`}>
+          {p.height && p.weight ? `${p.height} / ${p.weight}` : p.height || p.weight || <span className="text-muted">—</span>}
         </td>
-        <td className="px-2 sm:px-3 py-2 sm:py-3 text-xs text-gray-400 hidden lg:table-cell">{p.projected_role || "—"}</td>
+        <td className={`${cell} hidden md:table-cell pr-3 text-right`}>{p.age || <span className="text-muted">—</span>}</td>
+        <td className={`${cell} hidden lg:table-cell pl-6 pr-3 italic`}>
+          {formatProjection(p.projected_round) ?? <span className="not-italic text-muted">—</span>}
+        </td>
+        <td className={`${cell} hidden lg:table-cell pr-3`}>{p.projected_role || <span className="text-muted">—</span>}</td>
         {draggable && (
-          <td className="px-2 sm:px-3 py-2 sm:py-3">
+          <td className="py-3 text-right">
             <button
+              type="button"
               onClick={onRemove}
-              className="text-gray-600 hover:text-red-400 transition-colors"
               title="Remove from my rankings"
+              aria-label={`Remove ${p.name} from my rankings`}
+              className="p-1 text-muted transition-colors hover:text-accent"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </td>
         )}
       </tr>
       {isExpanded && (
-        <tr className="border-b border-[#2a3a4e]/50">
-          <td colSpan={colSpan ?? 8} className="p-0">
+        <tr className="border-b border-rule">
+          <td colSpan={colSpan ?? 7} className="p-0">
             <ExpandedDetails player={p} />
           </td>
         </tr>
       )}
     </>
   );
+}
+
+/** Small label-caps heading over a block in the expanded row, with an ink rule under it. */
+function SubHeading({ children, className = "text-ink" }: { children: React.ReactNode; className?: string }) {
+  return <h4 className={`label-caps border-b border-ink pb-1.5 text-xs ${className}`}>{children}</h4>;
 }
 
 function StatBlock({
@@ -411,8 +439,8 @@ function StatBlock({
 
   return (
     <div>
-      <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">{title}</h4>
-      <div className="space-y-1">
+      <SubHeading>{title}</SubHeading>
+      <dl className="divide-y divide-rule">
         {entries.map(([label, raw]) => {
           // Handle {value, percentile} objects from PFF scores
           const isObj = typeof raw === "object" && raw !== null && "value" in (raw as Record<string, unknown>);
@@ -435,13 +463,13 @@ function StatBlock({
           }
 
           return (
-            <div key={label} className="flex items-center justify-between gap-2">
-              <span className="text-xs text-gray-400">{label}</span>
-              <span className={`text-xs tabular-nums ${colorClass}`}>{String(displayVal)}</span>
+            <div key={label} className="flex items-baseline justify-between gap-2 py-1">
+              <dt className="label-caps text-[11px] text-muted">{label}</dt>
+              <dd className={`text-[15px] tabular-nums ${colorClass}`}>{String(displayVal)}</dd>
             </div>
           );
         })}
-      </div>
+      </dl>
     </div>
   );
 }
@@ -462,24 +490,24 @@ function RankingsBlock({
 
   return (
     <div className="w-full sm:w-28">
-      <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2 whitespace-nowrap">{title}</h4>
-      <div className="space-y-1">
+      <SubHeading className="whitespace-nowrap text-ink">{title}</SubHeading>
+      <dl className="divide-y divide-rule">
         {avg && (
-          <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-[#2a3a4e]/50">
-            <span className="text-xs font-semibold text-orange-400">Avg</span>
-            <span className="text-xs font-bold text-orange-400 tabular-nums">{typeof avg[1] === "number" ? avg[1].toFixed(1) : avg[1]}</span>
+          <div className="flex items-baseline justify-between gap-2 py-1">
+            <dt className="label-caps text-[11px] text-ink">Avg</dt>
+            <dd className="text-[15px] font-bold tabular-nums text-ink">{typeof avg[1] === "number" ? avg[1].toFixed(1) : avg[1]}</dd>
           </div>
         )}
         {rest.map(([label, value]) => {
           const displayValue = typeof value === "number" ? Math.round(value) : value;
           return (
-            <div key={label} className="flex items-center justify-between gap-2">
-              <span className="text-xs text-gray-400">{label}</span>
-              <span className="text-xs font-semibold text-white tabular-nums">{displayValue}</span>
+            <div key={label} className="flex items-baseline justify-between gap-2 py-1">
+              <dt className="label-caps text-[11px] text-muted">{label}</dt>
+              <dd className="text-[15px] tabular-nums text-ink">{displayValue}</dd>
             </div>
           );
         })}
-      </div>
+      </dl>
     </div>
   );
 }
@@ -491,18 +519,14 @@ function BulletList({ title, text, variant }: { title: string; text: string; var
     .map((s) => s.replace(/^[•\-]\s*/, "").trim())
     .filter(Boolean);
 
-  const borderColor = variant === "strength" ? "border-green-500" : variant === "weakness" ? "border-red-500" : "border-orange-500";
-  const bgColor = variant === "strength" ? "bg-green-500/5" : variant === "weakness" ? "bg-red-500/5" : "";
+  const headingColor = variant === "strength" ? "text-grade-great" : variant === "weakness" ? "text-accent" : "text-ink";
 
   return (
-    <div className={`border-l-4 ${borderColor} ${bgColor} pl-3 py-2 -ml-1`}>
-      <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">{title}</h4>
-      <ul className="space-y-0.5">
+    <div>
+      <SubHeading className={headingColor}>{title}</SubHeading>
+      <ul className="mt-2 list-disc space-y-1 pl-4 text-[15px] leading-snug text-ink marker:text-muted">
         {items.map((item, i) => (
-          <li key={i} className="text-xs text-gray-300 flex items-start gap-1.5">
-            <span className="text-orange-400 mt-0.5">•</span>
-            {item}
-          </li>
+          <li key={i}>{item}</li>
         ))}
       </ul>
     </div>
@@ -511,8 +535,8 @@ function BulletList({ title, text, variant }: { title: string; text: string; var
 
 function ExpandedDetails({ player: p }: { player: PositionBoardPlayer }) {
   return (
-    <div className="bg-[#0d1117] px-3 sm:px-6 py-4 sm:py-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-4">
+    <div className="bg-paper-deep px-4 py-5 sm:px-6 sm:py-6">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
         {/* Grades */}
         <StatBlock title="Grades" data={p.grades} mode="grades" />
 

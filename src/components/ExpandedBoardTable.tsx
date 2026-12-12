@@ -7,6 +7,10 @@ import { normalizePosition, ALL_POSITIONS } from "@/lib/types";
 import type { ExpandedBoardPlayer } from "@/lib/types";
 import { getGradeColor, parseGradeValue, PLAIN } from "@/lib/colors";
 
+const th = "label-caps pb-2.5 text-[11px] font-semibold text-muted";
+const cell = "py-3 text-[17px]";
+const subhead = "label-caps mb-2 border-b border-rule pb-1.5 text-[11px] text-ink";
+
 export default function ExpandedBoardTable({
   players,
   title,
@@ -52,174 +56,169 @@ export default function ExpandedBoardTable({
 
   return (
     <div>
-      <div className="mb-4 flex flex-col sm:flex-row gap-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search players or schools..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#111827] py-2 pl-10 pr-4 text-sm text-white placeholder-gray-500 focus:border-orange-500/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
-          />
-        </div>
-
-        {/* Position filter pills */}
-        <div className="flex flex-wrap gap-1">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        {/* Position filter */}
+        <div role="group" aria-label="Position" className="flex flex-wrap gap-0.5">
           {visiblePositions.map((pos) => (
             <button
               key={pos}
+              type="button"
+              aria-pressed={posFilter === pos}
               onClick={() => setPosFilter(pos)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                posFilter === pos
-                  ? "bg-orange-500 text-white"
-                  : "bg-[#1a2332] text-gray-400 hover:text-white border border-[#2a3a4e]"
+              className={`label-caps px-2.5 py-2 text-xs transition-colors ${
+                posFilter === pos ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"
               }`}
             >
               {pos}
             </button>
           ))}
         </div>
+
+        {/* Search */}
+        <label className="block w-full sm:w-72">
+          <span className="sr-only">Search players or schools</span>
+          <input
+            type="search"
+            placeholder="Search players or schools"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full border-0 border-b border-ink bg-transparent px-0.5 py-2 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+          />
+        </label>
       </div>
 
       {/* Expand/Collapse All */}
-      <div className="mb-2 flex gap-2">
+      <div className="mb-4 flex gap-5">
         <button
+          type="button"
           onClick={expandAll}
-          className="rounded-md px-3 py-1 text-xs font-medium bg-orange-500 text-white hover:bg-orange-600 transition-colors"
+          className="label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
         >
-          Expand All
+          Expand all
         </button>
         <button
+          type="button"
           onClick={collapseAll}
-          className="rounded-md px-3 py-1 text-xs font-medium bg-[#1a2332] text-gray-400 hover:text-white border border-[#2a3a4e] transition-colors"
+          className="label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
         >
-          Collapse All
+          Collapse all
         </button>
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#2a3a4e] bg-[#111827]">
-        <table className="w-full">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <caption className="sr-only">{title}</caption>
           <thead>
-            <tr className="border-b border-[#2a3a4e] text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-8 sm:w-12"></th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-10 sm:w-16">#</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3">Player</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 sm:w-20">Pos</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 hidden sm:table-cell">School</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 hidden md:table-cell">Age</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 hidden md:table-cell">Year</th>
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} w-8 sm:w-10 pr-2 text-left`}>
+                <span className="sr-only">Details</span>
+              </th>
+              <th scope="col" className={`${th} w-11 sm:w-16 pr-3 text-left`}>#</th>
+              <th scope="col" className={`${th} pr-3 text-left`}>Player</th>
+              <th scope="col" className={`${th} w-12 sm:w-16 pr-3 text-left`}>Pos</th>
+              <th scope="col" className={`${th} hidden sm:table-cell pr-3 text-left`}>School</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-16 pr-3 text-right`}>Age</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-24 pl-6 text-left`}>Year</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {filtered.map((p, idx) => {
               const isExpanded = expandedRows.has(p.slug);
+              const detailId = `expanded-${p.slug}-${idx}`;
               return (
                 <React.Fragment key={p.slug + idx}>
-                  <tr className="border-b border-[#2a3a4e]/50 board-row">
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">
+                  <tr className={`board-row border-b ${isExpanded ? "border-transparent bg-paper-deep" : "border-rule"}`}>
+                    <td className="py-3 pr-2">
                       <button
+                        type="button"
                         onClick={() => toggleRow(p.slug)}
-                        className="text-gray-400 hover:text-orange-400 transition-colors"
-                        aria-label={isExpanded ? "Collapse" : "Expand"}
+                        className="-ml-1 p-1 text-muted hover:text-accent transition-colors"
+                        aria-label={`${isExpanded ? "Collapse" : "Expand"} ${p.player}`}
+                        aria-expanded={isExpanded}
+                        aria-controls={isExpanded ? detailId : undefined}
                       >
                         <svg
                           className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-90" : ""}`}
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
+                          aria-hidden="true"
                         >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 5l7 7-7 7" />
                         </svg>
                       </button>
                     </td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">
-                      <span className="text-sm font-bold text-gray-500">
-                        {p.rank}
-                      </span>
-                    </td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">
+                    <td className="py-3 pr-3 text-2xl sm:text-[30px] leading-none">{p.rank}</td>
+                    <th scope="row" className="py-3 pr-3 text-left font-normal">
                       <Link
                         href={`/player/${p.slug}`}
-                        className="text-sm font-semibold text-white hover:text-orange-400 transition-colors"
+                        className="block text-lg sm:text-[21px] font-semibold leading-tight text-ink hover:text-accent transition-colors"
                       >
                         {p.player}
                       </Link>
-                    </td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">
+                      {p.school && (
+                        <span className="label-caps mt-0.5 block text-[11px] font-medium text-muted sm:hidden">{p.school}</span>
+                      )}
+                    </th>
+                    <td className="py-3 pr-3">
                       <PositionBadge position={p.position} />
                     </td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden sm:table-cell">{p.school}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.age != null ? p.age.toFixed(1) : "-"}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.year ?? "-"}</td>
+                    <td className="label-caps hidden sm:table-cell py-3 pr-3 text-xs font-medium text-muted">
+                      {p.school || "—"}
+                    </td>
+                    <td className={`${cell} hidden md:table-cell pr-3 text-right`}>
+                      {p.age != null ? p.age.toFixed(1) : <span className="text-muted">—</span>}
+                    </td>
+                    <td className={`${cell} hidden md:table-cell pl-6`}>
+                      {p.year ?? <span className="text-muted">—</span>}
+                    </td>
                   </tr>
                   {isExpanded && (
-                    <tr key={`${p.slug}-expanded`} className="border-b border-[#2a3a4e]/50">
-                      <td colSpan={7} className="px-3 sm:px-4 py-3 sm:py-4 bg-[#0d1117]">
-                        <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
+                    <tr key={`${p.slug}-expanded`} id={detailId} className="border-b border-rule">
+                      <td colSpan={7} className="bg-paper-deep px-3 pb-5 pt-1 sm:px-10">
+                        <div className="flex flex-col items-start gap-5 sm:flex-row sm:gap-10">
                           {/* Grades */}
                           {Object.keys(p.grades).length > 0 && (
-                            <div className="w-full sm:w-auto sm:min-w-[110px]">
-                              <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">
-                                Grades
-                              </h4>
-                              <div className="space-y-0.5">
+                            <div className="w-full sm:w-auto sm:min-w-[150px]">
+                              <h4 className={subhead}>Grades</h4>
+                              <dl>
                                 {Object.entries(p.grades).map(([source, grade]) => {
                                   const num = parseGradeValue(grade);
                                   const color = num != null ? getGradeColor(source, num) : PLAIN;
                                   return (
-                                    <div key={source} className="flex items-center justify-between">
-                                      <span className="text-xs text-gray-400 text-left">{source}</span>
-                                      <span className={`text-xs font-semibold text-right ${color}`}>
-                                        {grade === "TBD" ? "—" : grade}
-                                      </span>
+                                    <div key={source} className="flex items-baseline justify-between gap-6 py-0.5">
+                                      <dt className="label-caps text-[11px] text-muted">{source}</dt>
+                                      <dd className={`text-right text-base ${color}`}>
+                                        {grade === "TBD" ? <span className="text-muted">—</span> : grade}
+                                      </dd>
                                     </div>
                                   );
                                 })}
-                              </div>
+                              </dl>
                             </div>
                           )}
 
                           {/* Ranks */}
                           {Object.keys(p.ranks).length > 0 && (
-                            <div className="w-full sm:w-auto sm:min-w-[110px]">
-                              <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">
-                                Rankings
-                              </h4>
-                              <div className="space-y-0.5">
+                            <div className="w-full sm:w-auto sm:min-w-[150px]">
+                              <h4 className={subhead}>Rankings</h4>
+                              <dl>
                                 {Object.entries(p.ranks).map(([source, rank]) => (
-                                  <div key={source} className="flex items-center justify-between">
-                                    <span className="text-xs text-gray-400 text-left">{source}</span>
-                                    <span className="text-xs font-semibold text-white text-right">
-                                      #{rank}
-                                    </span>
+                                  <div key={source} className="flex items-baseline justify-between gap-6 py-0.5">
+                                    <dt className="label-caps text-[11px] text-muted">{source}</dt>
+                                    <dd className="text-right text-base text-ink">#{rank}</dd>
                                   </div>
                                 ))}
-                              </div>
+                              </dl>
                             </div>
                           )}
 
                           {/* Summary */}
                           {p.summary && (
-                            <div className="flex-1 w-full sm:w-auto">
-                              <h4 className="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-2">
-                                Summary
-                              </h4>
-                              <p className="text-xs text-gray-300 leading-relaxed">
+                            <div className="w-full flex-1 sm:w-auto">
+                              <h4 className={subhead}>Summary</h4>
+                              <p className="max-w-prose font-serif text-base leading-relaxed text-ink">
                                 {p.summary}
                               </p>
                             </div>
@@ -234,13 +233,13 @@ export default function ExpandedBoardTable({
           </tbody>
         </table>
         {filtered.length === 0 && (
-          <div className="py-12 text-center text-gray-500">
+          <p className="py-12 text-center font-serif text-lg italic text-muted">
             No players match your search.
-          </div>
+          </p>
         )}
       </div>
-      <p className="mt-2 text-xs text-gray-600">
-        Showing {filtered.length} of {players.length} players
+      <p className="mt-3.5 font-serif text-[15px] italic text-muted">
+        Showing {filtered.length} of {players.length} players.
       </p>
     </div>
   );

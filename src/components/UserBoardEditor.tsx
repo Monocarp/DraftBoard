@@ -148,52 +148,56 @@ export default function UserBoardEditor({
     setDragOverIdx(null);
   };
 
+  const th = "label-caps pb-2.5 text-left text-[11px] font-semibold text-muted";
+  const primaryBtn =
+    "label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  const secondaryBtn =
+    "label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep whitespace-nowrap";
+
   return (
     <div>
       {/* Toolbar */}
-      <div className="mb-4 flex flex-col sm:flex-row gap-3">
+      <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-3">
         {/* Add player search */}
         <div className="relative flex-1">
           {showSearch ? (
             <div className="relative">
-              <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500"
-                fill="none" viewBox="0 0 24 24" stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                type="text"
-                placeholder="Search players to add..."
-                value={search}
-                onChange={(e) => handleSearch(e.target.value)}
-                autoFocus
-                className="w-full rounded-lg border border-blue-500/50 bg-[#111827] py-2 pl-10 pr-10 text-sm text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
+              <label className="block">
+                <span className="sr-only">Search players to add</span>
+                <input
+                  type="text"
+                  placeholder="Search players to add"
+                  value={search}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  autoFocus
+                  className="w-full border-0 border-b border-ink bg-transparent py-2 pl-0.5 pr-9 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+                />
+              </label>
               <button
+                type="button"
                 onClick={() => { setShowSearch(false); setSearch(""); setSearchResults([]); }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                className="absolute right-0 top-1/2 -translate-y-1/2 px-2 py-1 font-serif text-xl leading-none text-muted hover:text-ink transition-colors"
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <span aria-hidden="true">×</span>
+                <span className="sr-only">Close search</span>
               </button>
 
               {/* Search results dropdown */}
               {(searchResults.length > 0 || searching) && (
-                <div className="absolute top-full left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-lg border border-[#2a3a4e] bg-[#1a2332] shadow-xl z-50">
+                <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto border border-rule bg-paper-light">
                   {searching ? (
-                    <div className="px-4 py-3 text-sm text-gray-500">Searching...</div>
+                    <p className="px-4 py-3 font-serif text-[15px] italic text-muted">Searching…</p>
                   ) : (
                     searchResults.map((r) => (
                       <button
                         key={r.slug}
+                        type="button"
                         onClick={() => handleAdd(r)}
-                        className="w-full px-4 py-2.5 text-left hover:bg-blue-500/10 transition-colors flex items-center gap-3 border-b border-[#2a3a4e]/50 last:border-0"
+                        className="flex w-full items-center gap-3 border-b border-rule px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-paper-deep"
                       >
                         <PositionBadge position={r.position} />
-                        <span className="text-sm font-medium text-white">{r.name}</span>
-                        <span className="text-xs text-gray-500 ml-auto">{r.college}</span>
+                        <span className="font-serif text-base font-semibold text-ink">{r.name}</span>
+                        <span className="label-caps ml-auto text-[11px] text-muted">{r.college}</span>
                       </button>
                     ))
                   )}
@@ -202,59 +206,55 @@ export default function UserBoardEditor({
             </div>
           ) : (
             <button
+              type="button"
               onClick={() => setShowSearch(true)}
-              className="w-full sm:w-auto rounded-lg border border-dashed border-blue-500/40 bg-[#111827] px-4 py-2 text-sm text-blue-400 hover:border-blue-500 hover:text-blue-300 transition-colors flex items-center gap-2"
+              className={`${primaryBtn} w-full sm:w-auto`}
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
               Add Player
             </button>
           )}
         </div>
 
         {consensusBoard && consensusBoard.length > 0 && (
-          <button
-            onClick={handleCopyConsensus}
-            className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-2 text-xs font-medium text-gray-400 hover:text-blue-300 hover:border-blue-500/50 transition-colors whitespace-nowrap"
-          >
+          <button type="button" onClick={handleCopyConsensus} className={secondaryBtn}>
             Copy Consensus Board
           </button>
         )}
 
         {players.length > 0 && (
           <button
+            type="button"
             onClick={() => {
               setPlayers([]);
               startTransition(async () => {
                 await populateUserBoard([]);
               });
             }}
-            className="rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-2 text-xs font-medium text-gray-400 hover:text-red-400 hover:border-red-500/50 transition-colors whitespace-nowrap"
+            className="label-caps self-start sm:self-auto px-1 py-2.5 text-[13px] text-accent underline-offset-4 hover:underline whitespace-nowrap"
           >
             Clear Board
           </button>
         )}
 
-        <p className="text-xs text-gray-500 self-center">
+        <p className="font-serif text-[15px] italic text-muted sm:self-center">
           {players.length} player{players.length !== 1 ? "s" : ""} · Drag to reorder
         </p>
       </div>
 
       {/* Board table */}
-      <div className="overflow-x-auto rounded-xl border border-[#2a3a4e] bg-[#111827]">
-        <table className="w-full">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <caption className="sr-only">My board</caption>
           <thead>
-            <tr className="border-b border-[#2a3a4e] text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-              <th className="px-2 sm:px-3 py-2 sm:py-3 w-8"></th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-10 sm:w-16">#</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3">Player</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 sm:w-20">Pos</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 hidden sm:table-cell">School</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-10"></th>
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} w-7 sm:w-9`}><span className="sr-only">Drag handle</span></th>
+              <th scope="col" className={`${th} w-10 sm:w-14 pr-3`}>#</th>
+              <th scope="col" className={`${th} pr-3`}>Player</th>
+              <th scope="col" className={`${th} w-12 sm:w-16 pr-3`}>Pos</th>
+              <th scope="col" className={`${th} w-10`}><span className="sr-only">Remove</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#2a3a4e]/50">
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-b-ink">
             {players.map((p, idx) => (
               <tr
                 key={p.slug}
@@ -263,46 +263,42 @@ export default function UserBoardEditor({
                 onDragOver={(e) => handleDragOver(e, idx)}
                 onDrop={() => handleDrop(idx)}
                 onDragEnd={handleDragEnd}
-                className={`transition-colors cursor-grab active:cursor-grabbing ${
+                className={`board-row border-b border-rule cursor-grab active:cursor-grabbing ${
                   dragIdx === idx
                     ? "opacity-40"
                     : dragOverIdx === idx
-                      ? "bg-blue-500/10 border-t-2 border-blue-500"
-                      : "hover:bg-[#1a2332]"
+                      ? "bg-paper-deep border-t-2 border-t-ink"
+                      : ""
                 }`}
               >
-                <td className="px-2 sm:px-3 py-2 sm:py-3">
-                  <svg className="h-4 w-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
-                  </svg>
+                <td className="py-3 pr-2 align-middle">
+                  <span aria-hidden="true" className="select-none text-lg leading-none text-muted">⠿</span>
                 </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
-                  <span className="text-sm font-bold text-gray-500">{idx + 1}</span>
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
+                <td className="py-3 pr-3 text-xl sm:text-2xl leading-none">{idx + 1}</td>
+                <th scope="row" className="py-3 pr-3 text-left font-normal">
                   <Link
                     href={`/player/${p.slug}`}
-                    className="text-sm font-semibold text-white hover:text-blue-400 transition-colors"
+                    className="block text-lg sm:text-[21px] font-semibold leading-tight text-ink hover:text-accent transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {p.player}
                   </Link>
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
+                  {p.school && (
+                    <span className="label-caps mt-0.5 block text-[11px] sm:text-xs font-medium text-muted">{p.school}</span>
+                  )}
+                </th>
+                <td className="py-3 pr-3">
                   <PositionBadge position={p.position} />
                 </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden sm:table-cell">
-                  {p.school}
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
+                <td className="py-3 text-right">
                   <button
+                    type="button"
                     onClick={() => handleRemove(p.slug)}
-                    className="text-gray-600 hover:text-red-400 transition-colors"
+                    className="px-2 py-1 font-serif text-xl leading-none text-muted hover:text-accent transition-colors"
                     title="Remove from board"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <span aria-hidden="true">×</span>
+                    <span className="sr-only">Remove {p.player} from board</span>
                   </button>
                 </td>
               </tr>
@@ -311,16 +307,13 @@ export default function UserBoardEditor({
         </table>
 
         {players.length === 0 && (
-          <div className="py-16 text-center">
-            <p className="text-gray-500 mb-2">Your board is empty</p>
-            <p className="text-sm text-gray-600 mb-4">
+          <div className="border-b-[1.5px] border-ink py-14 text-center">
+            <p className="font-serif text-lg italic text-muted">Your board is empty.</p>
+            <p className="mt-1 font-serif text-[15px] italic text-muted">
               Click &ldquo;Add Player&rdquo; above to start building your personal big board.
             </p>
             {consensusBoard && consensusBoard.length > 0 && (
-              <button
-                onClick={handleCopyConsensus}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
-              >
+              <button type="button" onClick={handleCopyConsensus} className={`${primaryBtn} mt-5`}>
                 Start from Consensus Board
               </button>
             )}
@@ -328,12 +321,14 @@ export default function UserBoardEditor({
         )}
       </div>
 
-      {isPending && (
-        <div className="mt-2 text-xs text-blue-400 animate-pulse">Saving...</div>
-      )}
-      {saveError && (
-        <div className="mt-2 text-xs text-red-400">{saveError}</div>
-      )}
+      <div aria-live="polite">
+        {isPending && (
+          <p className="mt-2.5 font-serif text-sm italic text-muted animate-pulse">Saving…</p>
+        )}
+        {saveError && (
+          <p className="mt-2.5 font-serif text-sm text-accent">{saveError}</p>
+        )}
+      </div>
     </div>
   );
 }

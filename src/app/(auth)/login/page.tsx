@@ -4,6 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { loginUser } from "../actions";
 
+const inputClass =
+  "w-full border border-rule bg-paper-light px-3 py-2.5 font-serif text-base text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none";
+
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,70 +26,68 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center">
-      <div className="w-full max-w-sm mx-auto">
-        <div className="bg-[#1a2332] border border-[#2a3a4e] rounded-xl p-8">
-          {/* Logo */}
-          <div className="flex items-center justify-center gap-3 mb-8">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500 font-bold text-white text-sm">
-              DB
-            </div>
-            <span className="text-xl font-bold text-white">Sign In</span>
+    <div className="flex min-h-[70vh] items-center justify-center">
+      <div className="mx-auto w-full max-w-sm">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">The Draft Board</p>
+        <h1 className="mt-2.5 font-serif text-[40px] font-normal leading-none tracking-[-0.02em] text-ink">
+          Sign in
+        </h1>
+
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <div>
+            <label htmlFor="email" className="label-caps mb-1.5 block text-[11px] text-muted">
+              Email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              className={inputClass}
+              placeholder="you@example.com"
+            />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-400 mb-1">
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-2.5 text-white placeholder-gray-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
-                placeholder="you@example.com"
-              />
-            </div>
+          <div>
+            <label htmlFor="password" className="label-caps mb-1.5 block text-[11px] text-muted">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              className={inputClass}
+              placeholder="••••••••"
+            />
+          </div>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-400 mb-1">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-2.5 text-white placeholder-gray-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
-                placeholder="••••••••"
-              />
-            </div>
+          {error && (
+            <p role="alert" className="font-serif text-[15px] text-accent">
+              {error}
+            </p>
+          )}
 
-            {error && (
-              <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-2.5 text-sm text-red-400">
-                {error}
-              </div>
-            )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="label-caps w-full bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 disabled:hover:bg-ink"
+          >
+            {loading ? "Signing in..." : "Sign In"}
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-[#1a2332] disabled:opacity-50 transition-colors"
-            >
-              {loading ? "Signing in..." : "Sign In"}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-500">
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="text-orange-400 hover:text-orange-300 transition-colors">
-              Register
-            </Link>
-          </p>
-        </div>
+        <p className="mt-6 border-t border-rule pt-4 font-serif text-[15px] italic text-muted">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="not-italic text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+          >
+            Register
+          </Link>
+        </p>
       </div>
     </div>
   );

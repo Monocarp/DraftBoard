@@ -6,6 +6,35 @@ import PositionBadge from "./PositionBadge";
 import { normalizePosition, ALL_POSITIONS } from "@/lib/types";
 import type { BoardPlayer } from "@/lib/types";
 
+/** Boards disagreeing by more than this many spots are marked in red. */
+const WIDE_RANGE = 10;
+
+/** "1-2" → "Round 1–2", "Top-3" → "Top 3" */
+export function formatProjection(raw: string | null | undefined): string | null {
+  const s = (raw ?? "").trim();
+  if (!s || /^(tbd|n\/a|-)$/i.test(s)) return null;
+  if (/^\d+(\s*-\s*\d+)?$/.test(s)) return `Round ${s.replace(/\s*-\s*/, "–")}`;
+  return s.replace(/-/g, " ");
+}
+
+function RangeCell({ range }: { range: BoardPlayer["rankRange"] }) {
+  if (!range) return <span className="text-muted">—</span>;
+  const text = range.best === range.worst ? `${range.best}` : `${range.best}–${range.worst}`;
+  const wide = range.worst - range.best > WIDE_RANGE;
+  const boards = `${range.count} board${range.count === 1 ? "" : "s"}`;
+  return (
+    <span
+      title={`Best and worst rank on ${boards}`}
+      className={wide ? "font-semibold text-accent" : range.count === 1 ? "text-muted" : undefined}
+    >
+      {text}
+    </span>
+  );
+}
+
+const th = "label-caps pb-2.5 text-left text-[11px] font-semibold text-muted";
+const cell = "py-3 text-[17px]";
+
 export default function BoardTable({
   players,
   title,
@@ -31,99 +60,87 @@ export default function BoardTable({
   const visiblePositions = ALL_POSITIONS.filter(
     (p) => p === "ALL" || presentPositions.has(p)
   );
+  const hasRanges = players.some((p) => p.rankRange);
 
   return (
     <div>
-      <div className="mb-4 flex flex-col sm:flex-row gap-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search players or schools..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#111827] py-2 pl-10 pr-4 text-sm text-white placeholder-gray-500 focus:border-orange-500/50 focus:outline-none focus:ring-1 focus:ring-orange-500/50"
-          />
-        </div>
-
-        {/* Position filter pills */}
-        <div className="flex flex-wrap gap-1">
+      <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div role="group" aria-label="Position" className="flex flex-wrap gap-0.5">
           {visiblePositions.map((pos) => (
             <button
               key={pos}
+              type="button"
+              aria-pressed={posFilter === pos}
               onClick={() => setPosFilter(pos)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                posFilter === pos
-                  ? "bg-orange-500 text-white"
-                  : "bg-[#1a2332] text-gray-400 hover:text-white border border-[#2a3a4e]"
+              className={`label-caps px-2.5 py-2 text-xs transition-colors ${
+                posFilter === pos ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"
               }`}
             >
               {pos}
             </button>
           ))}
         </div>
+        <label className="block w-full sm:w-72">
+          <span className="sr-only">Search players or schools</span>
+          <input
+            type="search"
+            placeholder="Search players or schools"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full border-0 border-b border-ink bg-transparent px-0.5 py-2 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+          />
+        </label>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#2a3a4e] bg-[#111827]">
-        <table className="w-full">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <caption className="sr-only">{title}</caption>
           <thead>
-            <tr className="border-b border-[#2a3a4e] text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-10 sm:w-16">#</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3">Player</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 sm:w-20">Pos</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 hidden sm:table-cell">School</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 hidden md:table-cell">Age</th>
-              <th className="px-2 sm:px-4 py-2 sm:py-3 w-16 hidden md:table-cell">Year</th>
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} w-11 sm:w-16 pr-3`}>Rk</th>
+              <th scope="col" className={`${th} pr-3`}>Player</th>
+              <th scope="col" className={`${th} w-12 sm:w-16 pr-3`}>Pos</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-16 pr-3 text-right`}>Ht</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-14 pr-3 text-right`}>Wt</th>
+              <th scope="col" className={`${th} hidden md:table-cell w-16 pr-3 text-right`}>Age</th>
+              <th scope="col" className={`${th} hidden lg:table-cell w-24 pl-6 pr-3`}>Class</th>
+              <th scope="col" className={`${th} hidden lg:table-cell w-32 pr-3`}>Projected</th>
+              {hasRanges && <th scope="col" className={`${th} w-16 sm:w-36 text-right`}><span className="hidden sm:inline">Range across boards</span><span className="sm:hidden">Range</span></th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#2a3a4e]/50">
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {filtered.map((p, idx) => (
-              <tr key={p.slug + idx} className="board-row">
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
-                  <span className="text-sm font-bold text-gray-500">
-                    {p.rank}
-                  </span>
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
+              <tr key={p.slug + idx} className="board-row border-b border-rule">
+                <td className="py-3 pr-3 text-2xl sm:text-[30px] leading-none">{p.rank}</td>
+                <th scope="row" className="py-3 pr-3 text-left font-normal">
                   <Link
                     href={`/player/${p.slug}`}
-                    className="text-sm font-semibold text-white hover:text-orange-400 transition-colors"
+                    className="block text-lg sm:text-[21px] font-semibold leading-tight text-ink hover:text-accent transition-colors"
                   >
                     {p.player}
                   </Link>
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3">
-                  <PositionBadge position={p.position} />
-                </td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden sm:table-cell">{p.school}</td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.age != null ? p.age.toFixed(1) : "-"}</td>
-                <td className="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-400 hidden md:table-cell">{p.year ?? "-"}</td>
+                  <span className="label-caps mt-0.5 block text-[11px] sm:text-xs font-medium text-muted">{p.school}</span>
+                </th>
+                <td className="py-3 pr-3"><PositionBadge position={p.position} /></td>
+                <td className={`${cell} hidden md:table-cell pr-3 text-right`}>{p.height ?? <span className="text-muted">—</span>}</td>
+                <td className={`${cell} hidden md:table-cell pr-3 text-right`}>{p.weight ?? <span className="text-muted">—</span>}</td>
+                <td className={`${cell} hidden md:table-cell pr-3 text-right`}>{p.age != null ? p.age.toFixed(1) : <span className="text-muted">—</span>}</td>
+                <td className={`${cell} hidden lg:table-cell pl-6 pr-3`}>{p.year ?? <span className="text-muted">—</span>}</td>
+                <td className={`${cell} hidden lg:table-cell pr-3 italic`}>{formatProjection(p.projected) ?? <span className="not-italic text-muted">—</span>}</td>
+                {hasRanges && <td className={`${cell} text-right`}><RangeCell range={p.rankRange} /></td>}
               </tr>
             ))}
           </tbody>
         </table>
         {filtered.length === 0 && (
-          <div className="py-12 text-center text-gray-500">
+          <p className="py-12 text-center font-serif text-lg italic text-muted">
             No players match your search.
-          </div>
+          </p>
         )}
       </div>
-      <p className="mt-2 text-xs text-gray-600">
-        Showing {filtered.length} of {players.length} players
+      <p className="mt-3.5 font-serif text-[15px] italic text-muted">
+        Showing {filtered.length} of {players.length} players.
+        {hasRanges && " Range is each player's best and worst spot across the boards in the consensus; in red where they differ by more than ten."}
       </p>
     </div>
   );

@@ -63,12 +63,12 @@ const PFF_NEUTRAL = new Set([
 
 // ── 5-tier color classes ────────────────────────────────────────────────────
 
-const ELITE  = "text-blue-400 font-bold";     // top tier
-const GREAT  = "text-green-400 font-semibold"; // above average
-const GOOD   = "text-yellow-400";              // average / solid
-const BELOW  = "text-orange-400";              // below average
-const POOR   = "text-red-400";                 // bottom tier
-const PLAIN  = "text-white";                   // no color (non-numeric / unknown)
+const ELITE  = "text-grade-elite font-bold";     // top tier
+const GREAT  = "text-grade-great font-semibold"; // above average
+const GOOD   = "text-grade-good";              // average / solid
+const BELOW  = "text-grade-below";              // below average
+const POOR   = "text-grade-poor";                 // bottom tier
+const PLAIN  = "text-ink";                   // no color (non-numeric / unknown)
 
 /**
  * Convert a percentile (0–1, higher = better) to a color tier.
