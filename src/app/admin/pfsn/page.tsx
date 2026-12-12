@@ -1,7 +1,9 @@
 import { RankingImportPanel } from "../RankingImportPanel";
 import { fetchPFSNBoardPreview, finishPFSNBoardImport, importPFSNBoardStep } from "./actions";
+import { PFSNProfilesPanel } from "./PFSNProfilesPanel";
 
-// The preview downloads the board page; each import step writes 25 players.
+// The preview downloads the board page; each board step writes 25 players, and
+// each profile step loads 6 profiles (1–4 MB each, 3 at a time).
 export const maxDuration = 120;
 
 export default function PFSNBoardPage() {
@@ -10,7 +12,7 @@ export default function PFSNBoardPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">PFSN Big Board</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Pull Pro Football Network&apos;s big board and import it as the PFSN ranking source.
+          Pull Pro Football Network&apos;s big board and player profiles and import them as the PFSN source.
         </p>
       </div>
 
@@ -28,6 +30,10 @@ export default function PFSNBoardPage() {
         importStep={importPFSNBoardStep}
         finish={finishPFSNBoardImport}
       />
+
+      <div className="mt-6">
+        <PFSNProfilesPanel />
+      </div>
     </div>
   );
 }

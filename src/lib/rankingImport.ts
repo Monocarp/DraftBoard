@@ -27,6 +27,8 @@ export interface RankedProspect {
   posRank: number | null;
   height: string;
   weight: string;
+  /** The player's page on the site, if it has one. */
+  url?: string;
 }
 
 export interface RankImportItem {
@@ -46,6 +48,8 @@ export interface RankImportItem {
   year: string;
   height: string;
   weight: string;
+  /** The player's page on the site ("" when none). */
+  siteUrl: string;
 }
 
 export interface RankUnmatched {
@@ -128,6 +132,7 @@ export function matchRankedList(
         year: p.year,
         height: p.height,
         weight: p.weight,
+        siteUrl: p.url ?? "",
       }))
       .sort((a, b) => a.overallRank - b.overallRank),
     unmatched: unmatched

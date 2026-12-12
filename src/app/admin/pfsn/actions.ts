@@ -8,6 +8,9 @@ import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 import { fetchPFSNBoard } from "@/lib/pfsnRankings/parse";
 import {
+  PROFILES_PER_STEP, importProfiles, type ProfileStepResult, type ProfileTarget,
+} from "@/lib/pfsnRankings/profileImport";
+import {
   buildRankingPreview, finishRankImport, importRankItems,
   type RankImportItem, type RankingPreview, type StepResult,
 } from "@/lib/rankingImport";
@@ -49,6 +52,42 @@ export async function importPFSNBoardStep(items: RankImportItem[], draftYear: nu
       year,
     ),
   });
+}
+
+// ─── Player profiles ───────────────────────────────────────────────────────
+
+export interface PFSNProfileTargets {
+  draftYear: number;
+  targets: ProfileTarget[];
+  summary: string;
+  problems: string[];
+}
+
+/** Board players matched to PFN's big board, with their PFN profile slugs. */
+export async function fetchPFSNProfileTargets(): Promise<PFSNProfileTargets> {
+  const preview = await fetchPFSNBoardPreview();
+  const targets = preview.items
+    .map((it) => ({ playerId: it.playerId, name: it.name, pfsnSlug: it.siteUrl.match(/\/players\/([a-z0-9-]+)\/draft/)?.[1] ?? "" }))
+    .filter((t) => t.pfsnSlug);
+  return {
+    draftYear: preview.draftYear,
+    targets,
+    summary: preview.items.length
+      ? `${targets.length} of your ${preview.draftYear} players are on PFN's big board and have a PFN profile`
+      : "",
+    problems: preview.problems,
+  };
+}
+
+export async function importPFSNProfilesStep(targets: ProfileTarget[]): Promise<ProfileStepResult> {
+  const db = await adminClient();
+  if (targets.length > PROFILES_PER_STEP * 2) throw new Error("Too many profiles in one step.");
+  return importProfiles(db, targets);
+}
+
+export async function finishPFSNProfilesImport(): Promise<void> {
+  await adminClient();
+  for (const path of ["/", "/players", "/player", "/boards", "/rankings", "/admin"]) revalidatePath(path);
 }
 
 export async function finishPFSNBoardImport(
