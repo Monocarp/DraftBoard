@@ -94,7 +94,8 @@ This is the single source of truth for understanding the codebase. It replaces b
 | `src/lib/supabase-server.ts` | Server actions + user queries (auth-aware) | Anon key + cookies |
 | `src/lib/supabase-browser.ts` | Client components (login form) | Anon key + browser cookies |
 
-- **Admin actions** require `user.email === process.env.ADMIN_EMAIL` — checked at the top of every server action.
+- **Admin actions** require `user.email === process.env.ADMIN_EMAIL` — checked at the top of every server action (`isAdminUser(user)` from `supabase-server.ts`; a bare `if (!user)` is not enough, registration is open).
+- **Database writes** are limited to the admin by RLS too: `public.is_admin()` checks the `app_admins` table (user ids), which must list the same account as `ADMIN_EMAIL`. See migration `20261213_admin_only_writes.sql`.
 - **User data** (`user_boards`, `user_position_ranks`) MUST use `createSupabaseServer()` — plain client has no session, RLS returns zero rows.
 - `next.config.ts` sets `experimental.serverActions.bodySizeLimit = "10mb"` for large uploads.
 
@@ -295,7 +296,12 @@ Every player has exactly one row. The `overview` column gates public visibility.
 |---|---|---|
 | `user_boards` | ✅ Enabled | SELECT/INSERT/UPDATE/DELETE where `auth.uid() = user_id` |
 | `user_position_ranks` | ✅ Enabled | SELECT/INSERT/UPDATE/DELETE where `auth.uid() = user_id` |
-| All other tables | ❌ Disabled | Public read; admin-only write enforced by middleware |
+| Content tables (`players`, `rankings`, `positional_rankings`, `player_rankings`, `commentary`, `player_comps`, `projected_rounds`, `adp_entries`, `mock_picks`, `ages`, `board_entries`, `position_board_entries`, `media_links`, `injury_history`, `name_corrections`, `source_dates`, `unmatched_commentary`, `site_updates`) | ✅ Enabled | Public read; INSERT/UPDATE/DELETE only when `public.is_admin()` |
+| Admin queues (`pending_players`, `pending_colleges`, `pending_seed_players`, `college_corrections`) | ✅ Enabled | Read and write only when `public.is_admin()` |
+| `app_admins` | ✅ Enabled | No policies (SQL editor / service role only); read by `is_admin()` |
+| Podcast, DraftBuzz, PFF sync and PFF board tables | ✅ Enabled | No policies: service role only |
+
+The service-role key bypasses RLS; it is used only in admin-checked server actions and the two collector API routes.
 
 ---
 
