@@ -128,16 +128,38 @@ export function traitGradesText(p: PFSNProfile): string {
   return [...(p.prospectScore ? [`Prospect score: ${p.prospectScore}`] : []), ...lines].join("\n");
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Load and parse one profile. A timeout, network error, 429 or 5xx is retried
+ * twice (after 2s, then 5s, or PFN's Retry-After up to 10s); a 404 or a page
+ * that doesn't parse is not.
+ */
 export async function fetchPFSNProfile(slug: string): Promise<PFSNProfile> {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) throw new Error(`Bad PFN player slug "${slug}".`);
-  const res = await fetch(PFSN_PLAYER_URL(slug), {
-    headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-      Accept: "text/html",
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) throw new Error(`PFN returned ${res.status} for the profile.`);
-  return parsePFSNProfile(await res.text());
+  const waits = [2_000, 5_000];
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(PFSN_PLAYER_URL(slug), {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+          Accept: "text/html",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (e) {
+      if (attempt < waits.length) { await sleep(waits[attempt]); continue; }
+      throw new Error(`Couldn't reach PFN (${e instanceof Error ? e.message : String(e)}).`);
+    }
+    if (res.ok) return parsePFSNProfile(await res.text());
+    if (res.status === 404) throw new Error(`PFN has no draft profile at /players/${slug}/draft (404).`);
+    if ((res.status === 429 || res.status >= 500) && attempt < waits.length) {
+      const after = Number(res.headers.get("retry-after"));
+      await sleep(Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 10_000) : waits[attempt]);
+      continue;
+    }
+    throw new Error(`PFN returned ${res.status} for the profile.`);
+  }
 }

@@ -73,7 +73,10 @@ export async function fetchPFSNProfileTargets(): Promise<PFSNProfileTargets> {
     draftYear: preview.draftYear,
     targets,
     summary: preview.items.length
-      ? `${targets.length} of your ${preview.draftYear} players are on PFN's big board and have a PFN profile`
+      ? `${preview.items.length} of your ${preview.draftYear} players are on PFN's big board; ${targets.length} have a PFN profile`
+        + (preview.items.length > targets.length
+          ? ` (none for ${preview.items.filter((it) => !it.siteUrl).map((it) => it.name).join(", ")})`
+          : "")
       : "",
     problems: preview.problems,
   };

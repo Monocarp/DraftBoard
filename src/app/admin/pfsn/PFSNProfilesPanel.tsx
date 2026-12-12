@@ -42,14 +42,25 @@ export function PFSNProfilesPanel() {
     for (let i = 0; i < targets.length; i += STEP) {
       if (stop.current) { t.stopped = true; break; }
       const batch = targets.slice(i, i + STEP);
-      try {
-        const res = await importPFSNProfilesStep(batch);
+      // A whole step can fail (a dropped connection, a server timeout) even when its
+      // profiles were saved; try it once more before counting its players as failed.
+      // Writing a profile twice is harmless.
+      let res: ProfileStepResult | null = null;
+      let stepError = "";
+      for (let attempt = 0; attempt < 2 && !res; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 3000));
+        try {
+          res = await importPFSNProfilesStep(batch);
+        } catch (e) {
+          stepError = e instanceof Error ? e.message : "Import failed";
+        }
+      }
+      if (res) {
         t.loaded += res.loaded; t.reports += res.reports; t.traits += res.traits; t.rounds += res.rounds; t.comps += res.comps;
         t.failed.push(...res.failed);
         t.errors.push(...res.errors);
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : "Import failed";
-        t.failed.push(...batch.map((b) => ({ playerId: b.playerId, name: b.name, error: msg })));
+      } else {
+        t.failed.push(...batch.map((b) => ({ playerId: b.playerId, name: b.name, error: `The import step failed: ${stepError}` })));
       }
       setProgress({ done: Math.min(i + STEP, targets.length), total: targets.length });
       setTotals({ ...t, failed: [...t.failed], errors: [...t.errors] });

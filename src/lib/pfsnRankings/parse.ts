@@ -2,7 +2,11 @@
 // The page is a Next.js app: the table shows the first 100 players, but the
 // whole board (overall rank, name, school, class year, position, position rank,
 // height, weight...) is in the React data embedded in the page
-// (self.__next_f.push(...) scripts), as a "rows" array. No Next.js imports here.
+// (self.__next_f.push(...) scripts), as a "rows" array. Next to it, a "paths" map
+// gives each player's profile address, which isn't always his board slug
+// ("anthony-smith" → "anthony-smith-jsyd/draft", "dom-nichols" →
+// "dominic-nichols/draft"); a player missing from it has no profile.
+// No Next.js imports here.
 
 export const PFSN_BOARD_URL = "https://www.profootballnetwork.com/nfl-draft-hq/big-board";
 
@@ -20,7 +24,9 @@ export interface PFSNProspect {
   height: string;
   /** "222" (PFSN shows "222 lbs") */
   weight: string;
+  /** PFN's board id for him; his profile address can differ (see `url`). */
   pfsnSlug: string;
+  /** His PFN draft profile, or "" when PFN has none. */
   url: string;
 }
 
@@ -48,8 +54,8 @@ function flightPayload(html: string): string {
   return out;
 }
 
-/** The JSON array starting at `start` (a "["), by bracket matching outside strings. */
-function arrayAt(text: string, start: number): unknown[] | null {
+/** The JSON array or object starting at `start` (a "[" or "{"), by bracket matching outside strings. */
+function jsonAt<T>(text: string, start: number): T | null {
   let depth = 0, inStr = false, esc = false;
   for (let i = start; i < text.length; i++) {
     const c = text[i];
@@ -98,7 +104,11 @@ export function parsePFSNBoard(html: string): PFSNBoard {
 
   const payload = flightPayload(html);
   const at = payload.indexOf('"rows":[{"id":');
-  const rows = at >= 0 ? arrayAt(payload, payload.indexOf("[", at)) : null;
+  const rows = at >= 0 ? jsonAt<unknown[]>(payload, payload.indexOf("[", at)) : null;
+  // Profile addresses: {"jeremiah-smith":"jeremiah-smith/draft", ...}
+  const pathsAt = payload.indexOf('"paths":{"');
+  const paths = pathsAt >= 0 ? jsonAt<Record<string, unknown>>(payload, payload.indexOf("{", pathsAt)) : null;
+  // Without the map (the page changed), fall back to the board slug: right for all but a few players.
   if (!rows) {
     return { classYear, updated, prospects: [], problems: [...problems, "Couldn't find the board's player data on the page."] };
   }
@@ -111,6 +121,8 @@ export function parsePFSNBoard(html: string): PFSNBoard {
     const name = str(r.name);
     if (rank == null || !name) continue;
     const slug = str(r.slug);
+    // With the paths map, a player missing from it has no profile; without it, guess the board slug.
+    const path = paths ? str(paths[slug]) : slug ? `${slug}/draft` : "";
     prospects.push({
       rank,
       name,
@@ -121,7 +133,7 @@ export function parsePFSNBoard(html: string): PFSNBoard {
       height: str(r.height),
       weight: str(r.weight).replace(/\s*lbs?\.?$/i, ""),
       pfsnSlug: slug,
-      url: slug ? `https://www.profootballnetwork.com/players/${slug}/draft` : "",
+      url: /^[a-z0-9][a-z0-9-]*\/draft$/.test(path) ? `https://www.profootballnetwork.com/players/${path}` : "",
     });
   }
   prospects.sort((a, b) => a.rank - b.rank);

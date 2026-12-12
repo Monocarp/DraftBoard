@@ -3,8 +3,8 @@ import { fetchPFSNBoardPreview, finishPFSNBoardImport, importPFSNBoardStep } fro
 import { PFSNProfilesPanel } from "./PFSNProfilesPanel";
 
 // The preview downloads the board page; each board step writes 25 players, and
-// each profile step loads 6 profiles (1–4 MB each, 3 at a time).
-export const maxDuration = 120;
+// each profile step loads 6 profiles (1–4 MB each, 2 at a time, with retries).
+export const maxDuration = 300;
 
 export default function PFSNBoardPage() {
   return (

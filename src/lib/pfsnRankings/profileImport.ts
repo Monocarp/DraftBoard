@@ -14,13 +14,13 @@ import { fetchPFSNProfile, traitGradesText, type PFSNProfile } from "./profile";
 export const CONTENT_SOURCE = "PFSN";
 /** Profiles per server call, and how many load at once within a call. */
 export const PROFILES_PER_STEP = 6;
-const CONCURRENCY = 3;
+const CONCURRENCY = 2;
 
 export interface ProfileTarget {
   playerId: string;
   /** The board player's name. */
   name: string;
-  /** PFN's player slug: profootballnetwork.com/players/<slug>/draft */
+  /** PFN's profile slug: profootballnetwork.com/players/<slug>/draft (not always the board's slug) */
   pfsnSlug: string;
 }
 
