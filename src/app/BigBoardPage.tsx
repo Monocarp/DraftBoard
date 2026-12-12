@@ -6,6 +6,7 @@ import BoardTable from "@/components/BoardTable";
 import ExpandedBoardTable from "@/components/ExpandedBoardTable";
 import UserBoardEditor from "@/components/UserBoardEditor";
 import type { BigBoard, BoardPlayer } from "@/lib/types";
+import BigBoardSubheading from "./BigBoardSubheading";
 
 type TabKey = "consensus" | "bengals" | "expanded" | "myboard";
 
@@ -29,12 +30,17 @@ export default function BigBoardPage({
   userBoard,
   isLoggedIn,
   draftYear,
+  subheading = null,
+  isAdmin = false,
 }: {
   board: BigBoard;
   profileCount?: number;
   userBoard?: BoardPlayer[] | null;
   isLoggedIn?: boolean;
   draftYear?: number;
+  /** The admin's sub-heading for this class, or null for the automatic one. */
+  subheading?: string | null;
+  isAdmin?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<TabKey>("consensus");
 
@@ -58,10 +64,13 @@ export default function BigBoardPage({
         <h1 className="mt-2.5 font-serif text-[44px] sm:text-[64px] font-normal leading-none tracking-[-0.02em] text-ink">
           The Big Board
         </h1>
-        <p className="mt-3.5 max-w-2xl font-serif text-lg sm:text-[19px] italic leading-relaxed text-muted">
-          {board.consensus.length} prospects
-          {sources.length > 0 ? `, ranked by blending ${listSources(sources)}.` : "."}
-        </p>
+        <BigBoardSubheading
+          template={subheading}
+          count={board.consensus.length}
+          sourcesText={listSources(sources)}
+          year={year}
+          isAdmin={isAdmin}
+        />
       </header>
 
       <nav aria-label="Boards" className="flex flex-wrap gap-x-7 border-b border-rule">

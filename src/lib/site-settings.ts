@@ -27,3 +27,18 @@ export const getHiddenBoardYears = cache(async (): Promise<{ years: number[]; re
 export async function arePositionBoardsHidden(year: number): Promise<boolean> {
   return (await getHiddenBoardYears()).years.includes(year);
 }
+
+/** Admin-written sub-heading under "The Big Board", per draft year: { "2027": "…" }. */
+export const BIG_BOARD_SUBHEADING_KEY = "big_board_subheading";
+
+/** The admin's sub-heading template for this class, or null to use the automatic one. */
+export async function getBigBoardSubheading(year: number): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", BIG_BOARD_SUBHEADING_KEY)
+    .maybeSingle();
+  if (error || !data) return null;
+  const text = (data.value as Record<string, unknown> | null)?.[String(year)];
+  return typeof text === "string" && text.trim() ? text : null;
+}
