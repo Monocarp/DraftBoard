@@ -29,6 +29,10 @@ export interface RankedProspect {
   weight: string;
   /** The player's page on the site, if it has one. */
   url?: string;
+  /** The site's grade for him, when it gives one (ESPN). */
+  grade?: string;
+  /** The site's written analysis, when it gives one (ESPN). */
+  analysis?: string;
 }
 
 export interface RankImportItem {
@@ -50,6 +54,8 @@ export interface RankImportItem {
   weight: string;
   /** The player's page on the site ("" when none). */
   siteUrl: string;
+  grade?: string;
+  analysis?: string;
 }
 
 export interface RankUnmatched {
@@ -91,7 +97,7 @@ const SITE_POSITIONS: Record<string, string[]> = {
   EDGE: ["ED"], ED: ["ED"], DE: ["ED"], DL: ["DT", "ED"], DT: ["DT"], IDL: ["DT"], NT: ["DT"],
   LB: ["LB"], ILB: ["LB"], MLB: ["LB"], OLB: ["LB", "ED"],
   CB: ["CB"], NB: ["CB", "SAF"], S: ["SAF"], SAF: ["SAF"], FS: ["SAF"], SS: ["SAF"], DB: ["CB", "SAF"],
-  K: ["K"], P: ["P"], LS: ["LS"],
+  K: ["K"], PK: ["K"], P: ["P"], LS: ["LS"],
 };
 
 /** "DL" → DT, ED; "OG/OC" → OG, C. */
@@ -133,6 +139,8 @@ export function matchRankedList(
         height: p.height,
         weight: p.weight,
         siteUrl: p.url ?? "",
+        ...(p.grade ? { grade: p.grade } : {}),
+        ...(p.analysis ? { analysis: p.analysis } : {}),
       }))
       .sort((a, b) => a.overallRank - b.overallRank),
     unmatched: unmatched

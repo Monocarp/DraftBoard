@@ -3,7 +3,7 @@
 // Fetch → preview → import panel for a site's ranked prospect list (CBS, PFSN).
 // The page passes in that site's server actions; see src/lib/rankingImport.ts.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RankImportItem, RankingPreview, StepResult } from "@/lib/rankingImport";
 
 /** Players per server call: three rank writes each plus one bio update per batch. */
@@ -15,11 +15,13 @@ interface Props {
   /** What the panel imports, shown under its heading. */
   description: string;
   fetchPreview: () => Promise<RankingPreview>;
+  /** Run the fetch as soon as the panel appears (the data is already in hand). */
+  autoFetch?: boolean;
   importStep: (items: RankImportItem[], draftYear: number) => Promise<StepResult>;
   finish: (draftYear: number, importedIds: string[], clearStale: boolean, updated: string | null) => Promise<{ cleared: number }>;
 }
 
-export function RankingImportPanel({ label, description, fetchPreview, importStep, finish }: Props) {
+export function RankingImportPanel({ label, description, fetchPreview, autoFetch, importStep, finish }: Props) {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<RankingPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +73,12 @@ export function RankingImportPanel({ label, description, fetchPreview, importSte
     setResult(total);
     setImporting(false);
   }
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoFetch && !started.current) { started.current = true; void handleFetch(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once, when the panel appears
+  }, [autoFetch]);
 
   const items = preview?.items ?? [];
 
