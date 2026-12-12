@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { logoutUser } from "@/app/(auth)/actions";
 import type { DraftYear } from "@/lib/draft-year";
+import SealMark from "@/components/SealMark";
 
 const NAV_ITEMS = [
   { href: "/", label: "Big Board" },
@@ -73,7 +74,8 @@ export default function Navigation({
     <nav className="sticky top-0 z-50 border-b border-ink bg-paper">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex min-h-16 items-center justify-between gap-6">
-          <Link href="/" className="font-serif text-[22px] sm:text-2xl font-semibold tracking-[-0.01em] text-ink hover:text-ink">
+          <Link href="/" className="flex items-center gap-2.5 font-serif text-[22px] sm:text-2xl font-semibold tracking-[-0.01em] text-ink hover:text-ink">
+            <SealMark className="h-8 w-8 shrink-0" />
             The Draft Board
           </Link>
 

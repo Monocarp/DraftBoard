@@ -45,9 +45,10 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "default",
       title: "Draft Board",
     },
+    // The tab icon is src/app/favicon.ico (16, 32 and 48 px drawn for small sizes);
+    // Next.js links it automatically.
     icons: {
-      icon: "/icons/icon-192.png",
-      apple: "/icons/icon-512.png",
+      apple: "/icons/apple-icon.png",
     },
   };
 }
