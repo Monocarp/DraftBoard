@@ -29,6 +29,25 @@ function Dash() {
   return <span className="text-muted">—</span>;
 }
 
+/** "TBD", "N/A", "—" and the like: a value nobody has filled in yet. */
+function isPlaceholder(v: unknown): boolean {
+  return v == null || /^\s*(tbd|n\/?a|none|unknown|-+|—)?\s*\.?\s*$/i.test(String(v));
+}
+
+/**
+ * The comparison itself, without the reasoning some sources add after it:
+ * "Hollywood Brown. Like Brown, Williams is…" → "Hollywood Brown",
+ * "Matt Ryan with mobility" → "Matt Ryan". A period ends the comp only when a
+ * new sentence follows, and never after an initial or Jr./Sr./St., so
+ * "A.J. Brown", "Amon-Ra St. Brown" and "T.J. Watt, Josh Uche" stay whole.
+ */
+function shortComp(comp: string): string {
+  const notAbbrev = String.raw`(?<!\b[A-Za-z])(?<!\b(?:Jr|Sr|St|JR|SR|ST))`;
+  const sentence = comp.match(new RegExp(String.raw`^.*?${notAbbrev}\.(?=\s+[A-Z])`));
+  const first = (sentence ? sentence[0] : comp).split(/\s+with\s+/i)[0];
+  return first.replace(new RegExp(String.raw`${notAbbrev}\.\s*$`), "").trim() || comp.trim();
+}
+
 /** A section of the overview: ink rule, small-caps heading, then its lines. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -59,6 +78,13 @@ function Row({
     </div>
   );
 }
+
+/** Grid columns for the key stats, by how many are shown (whole class names, so Tailwind sees them). */
+const STAT_COLS: Record<number, string> = { 0: "grid-cols-1", 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+const LG_STAT_COLS: Record<number, string> = {
+  1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4",
+  5: "lg:grid-cols-5", 6: "lg:grid-cols-6", 7: "lg:grid-cols-7", 8: "lg:grid-cols-8",
+};
 
 /** A plain ruled line of "Source: value" pairs under the header (comps, round projections). */
 function SourceLine({ label, items }: { label: string; items: [string, ReactNode][] }) {
@@ -99,11 +125,13 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
     { label: "Role", value: p.projected_role },
   ];
 
-  const comps: [string, ReactNode][] = Object.entries(p.player_comps).map(([source, comp]) => [
-    source,
-    comp.split(/[.,]|\s+with\s+/)[0].trim(),
-  ]);
-  const roundProjections: [string, ReactNode][] = Object.entries(p.projected_round_by_source).filter(([, v]) => v);
+  // Visitors don't see values nobody has filled in yet ("TBD", "N/A"); the admin does.
+  const shown = (v: unknown) => (isAdmin ? !!v : !isPlaceholder(v));
+  const statsShown = stats.filter((s) => isAdmin || !isPlaceholder(s.value));
+  const comps: [string, ReactNode][] = Object.entries(p.player_comps)
+    .filter(([, comp]) => shown(comp))
+    .map(([source, comp]) => [source, shortComp(comp)]);
+  const roundProjections: [string, ReactNode][] = Object.entries(p.projected_round_by_source).filter(([, v]) => shown(v));
 
   return (
     <div>
@@ -139,16 +167,15 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
         )}
       </header>
 
-      {/* Key stats: one ruled row (two on narrower screens) */}
-      <dl className="mt-8 grid grid-cols-4 border-t-[1.5px] border-b border-ink lg:grid-cols-8">
-        {stats.map((s, i) => (
+      {/* Key stats: one ruled row (rows of four on narrower screens) */}
+      <dl className={`mt-8 grid ${statsShown.length >= 4 ? "grid-cols-4" : STAT_COLS[statsShown.length]} border-t-[1.5px] border-b border-ink ${LG_STAT_COLS[statsShown.length] ?? "lg:grid-cols-8"}`}>
+        {statsShown.map((s, i) => (
           <div
             key={s.label}
             className={[
               "min-w-0 border-rule py-3 pr-2",
-              i % 4 !== 0 ? "border-l pl-3" : "",
-              i === 4 ? "lg:border-l lg:pl-3" : "",
-              i < 4 ? "border-b lg:border-b-0" : "",
+              i % 4 !== 0 ? "border-l pl-3" : i > 0 ? "lg:border-l lg:pl-3" : "",
+              i < 4 && statsShown.length > 4 ? "border-b lg:border-b-0" : "",
             ].join(" ")}
           >
             <dt className="label-caps text-[11px] text-muted">{s.label}</dt>
@@ -190,7 +217,7 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
 
       {/* Tab content */}
       <div className="mt-8">
-        {activeTab === "overview" && <OverviewTab profile={p} />}
+        {activeTab === "overview" && <OverviewTab profile={p} isAdmin={isAdmin} />}
         {activeTab === "scouting" && <ScoutingTab profile={p} isAdmin={isAdmin} />}
       </div>
     </div>
@@ -199,15 +226,17 @@ export default function PlayerDetailView({ profile, isAdmin = false }: { profile
 
 // ─── Overview Tab ────────────────────────────────────────────────────────────
 
-function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
+function OverviewTab({ profile: p, isAdmin = false }: { profile: PlayerProfile; isAdmin?: boolean }) {
   // Newest season key in the alignment data ("2025", "2026", ...); the rest is "career".
   const alignSeason = [...new Set(Object.values(p.alignments).flatMap((d) => Object.keys(d ?? {})))]
     .filter((k) => /^\d{4}$/.test(k)).sort().pop() ?? "2025";
+  // Written sections still at "TBD" are left out for visitors; the admin sees them.
+  const written = (v: string | null | undefined) => (isAdmin ? !!v : !isPlaceholder(v));
 
   return (
     <div className="space-y-12">
       {/* Player Summary */}
-      {p.player_summary && (
+      {written(p.player_summary) && (
         <section>
           <h2 className={sectionHeading}>Player Summary</h2>
           <p className={`mt-4 ${readingText}`}>{p.player_summary}</p>
@@ -215,21 +244,21 @@ function OverviewTab({ profile: p }: { profile: PlayerProfile }) {
       )}
 
       {/* Strengths / Weaknesses / Accolades */}
-      {(p.strengths || p.weaknesses || p.accolades) && (
+      {(written(p.strengths) || written(p.weaknesses) || written(p.accolades)) && (
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-3">
-          {p.strengths && (
+          {written(p.strengths) && (
             <section>
               <h2 className={`${headingRule} text-grade-great`}>Strengths</h2>
               <p className={`mt-4 ${readingText}`}>{p.strengths}</p>
             </section>
           )}
-          {p.weaknesses && (
+          {written(p.weaknesses) && (
             <section>
               <h2 className={`${headingRule} text-grade-poor`}>Weaknesses</h2>
               <p className={`mt-4 ${readingText}`}>{p.weaknesses}</p>
             </section>
           )}
-          {p.accolades && (
+          {written(p.accolades) && (
             <section>
               <h2 className={sectionHeading}>Accolades</h2>
               <p className={`mt-4 ${readingText}`}>{p.accolades}</p>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logoutUser } from "@/app/(auth)/actions";
 import type { DraftYear } from "@/lib/draft-year";
 import SealMark from "@/components/SealMark";
@@ -45,6 +45,24 @@ export default function Navigation({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [yearPending, setYearPending] = useState(false);
   const navItems = hidePositionBoards ? NAV_ITEMS.filter((item) => item.href !== "/boards") : NAV_ITEMS;
+
+  // While the menu is open the page behind it doesn't scroll; Escape closes it, and so
+  // does widening the window to desktop size (where the menu isn't shown).
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileOpen(false); };
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const onResize = () => { if (desktop.matches) setMobileOpen(false); };
+    window.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = before;
+      window.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onResize);
+    };
+  }, [mobileOpen]);
 
   const handleYearSwitch = async (year: DraftYear) => {
     if (!setActiveDraftYear || year === activeDraftYear) return;
@@ -135,6 +153,7 @@ export default function Navigation({
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-expanded={mobileOpen}
+            aria-controls="site-menu"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             className="xl:hidden -mr-2 p-2 text-ink hover:text-accent"
           >
@@ -147,10 +166,15 @@ export default function Navigation({
             </svg>
           </button>
         </div>
+      </div>
 
-        {/* Menu (below desktop width) */}
-        {mobileOpen && (
-          <div className="xl:hidden border-t border-rule pb-4">
+      {/* Menu (below desktop width): fills the screen under the header */}
+      {mobileOpen && (
+        <div
+          id="site-menu"
+          className="xl:hidden absolute inset-x-0 top-[calc(100%+1px)] h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain bg-paper"
+        >
+          <div className="mx-auto flex min-h-full max-w-7xl flex-col px-4 pb-10 sm:px-6 lg:px-8">
             <ul>
               {navItems.map((item) => {
                 const active = isActivePath(pathname, item.href);
@@ -160,7 +184,7 @@ export default function Navigation({
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`block py-3 font-serif text-xl ${active ? "text-accent" : "text-ink"}`}
+                      className={`block py-4 font-serif text-2xl ${active ? "text-accent" : "text-ink"}`}
                     >
                       {item.label}
                       {item.href === "/updates" && hasRecentUpdate && !active && <NewDot />}
@@ -170,14 +194,14 @@ export default function Navigation({
               })}
             </ul>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
               {yearSwitch}
-              <div className="flex items-center gap-5">
+              <div className="flex items-center gap-6">
                 {isAdmin && (
                   <Link
                     href="/admin"
                     onClick={() => setMobileOpen(false)}
-                    className={`label-caps text-[13px] ${pathname.startsWith("/admin") ? "text-accent" : "text-muted"}`}
+                    className={`label-caps py-2 text-[13px] ${pathname.startsWith("/admin") ? "text-accent" : "text-muted"}`}
                   >
                     Admin
                   </Link>
@@ -187,20 +211,20 @@ export default function Navigation({
                     type="button"
                     onClick={() => { setMobileOpen(false); logoutUser(); }}
                     title={`Signed in as ${userEmail}`}
-                    className="label-caps text-[13px] text-ink"
+                    className="label-caps py-2 text-[13px] text-ink"
                   >
                     Sign out
                   </button>
                 ) : (
-                  <Link href="/login" onClick={() => setMobileOpen(false)} className="label-caps text-[13px] text-ink">
+                  <Link href="/login" onClick={() => setMobileOpen(false)} className="label-caps py-2 text-[13px] text-ink">
                     Sign in
                   </Link>
                 )}
               </div>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </nav>
   );
 }

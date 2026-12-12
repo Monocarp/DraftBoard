@@ -20,11 +20,24 @@ function rankColor(rank: number): string {
 
 const th = "label-caps pb-2.5 text-[11px] font-semibold text-muted";
 
+/** Column headings on phones, where every source column is narrow. */
+const SHORT_SOURCE: Record<string, string> = {
+  "Bleacher Report": "BR", "Walter Football": "WF", "DraftBuzz": "Buzz", "NFL.com": "NFL",
+  "Matt Miller": "Miller", "Brugler": "Brug", "Tankathon": "Tank", "DraftTek": "Tek",
+};
+const shortSource = (s: string) => SHORT_SOURCE[s] ?? (s.length > 5 ? s.slice(0, 4) : s);
+
+/** On phones the rank and player columns stay put while the source columns scroll sideways. */
+const pinRank = "sticky left-0 z-[1] w-10 bg-paper pr-2 sm:static sm:w-16 sm:bg-transparent sm:pr-3";
+const pinPlayer = "sticky left-10 z-[1] min-w-[8.5rem] bg-paper pr-3 shadow-[1px_0_0_var(--color-rule)] sm:static sm:min-w-0 sm:bg-transparent sm:shadow-none";
+
 export default function RankingsView({ rankings, sourceDates }: { rankings: RankingEntry[]; sourceDates: Record<string, string> }) {
   const [search, setSearch] = useState("");
   const [posFilter, setPosFilter] = useState("ALL");
   const [sortSource, setSortSource] = useState("Consensus");
   const [showAll, setShowAll] = useState(false);
+  // Phones show the source list folded; wider screens always show it.
+  const [sourcesOpen, setSourcesOpen] = useState(false);
 
   // Get all available sources
   const sources = useMemo(() => {
@@ -138,10 +151,10 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
 
   const getSourceWidth = () => {
     const count = displaySources.length;
-    if (count <= 4) return "w-20";
-    if (count <= 8) return "w-16";
-    if (count <= 12) return "w-14";
-    return "w-12";
+    if (count <= 4) return "sm:w-20";
+    if (count <= 8) return "sm:w-16";
+    if (count <= 12) return "sm:w-14";
+    return "sm:w-12";
   };
 
   return (
@@ -157,18 +170,38 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
       </header>
 
       {/* Source selector */}
-      <section aria-labelledby="ranking-sources-heading" className="mb-8 border-t border-ink pt-3">
+      <section aria-labelledby="ranking-sources-heading" className="mb-6 border-t border-ink pt-3 sm:mb-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <h2 id="ranking-sources-heading" className="label-caps text-[13px] text-ink">Sources</h2>
+          <h2 id="ranking-sources-heading" className="label-caps text-[13px] text-ink">
+            <span className="hidden sm:inline">Sources</span>
+            <button
+              type="button"
+              onClick={() => setSourcesOpen((o) => !o)}
+              aria-expanded={sourcesOpen}
+              aria-controls="ranking-sources-list"
+              className="label-caps inline-flex items-center gap-2 py-1 text-[13px] text-ink sm:hidden"
+            >
+              Sources
+              <span className="text-muted">· {selectedSources.size} of {sources.length}</span>
+              <svg className={`h-3 w-3 transition-transform ${sourcesOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </h2>
           <button
             type="button"
             onClick={toggleAllSources}
-            className="label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+            className={`label-caps text-xs text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent ${sourcesOpen ? "" : "hidden"} sm:inline`}
           >
             {selectedSources.size === sources.length ? "Deselect all" : "Select all"}
           </button>
         </div>
-        <div role="group" aria-labelledby="ranking-sources-heading" className="mt-4 flex flex-wrap gap-x-7 gap-y-3.5">
+        <div
+          id="ranking-sources-list"
+          role="group"
+          aria-labelledby="ranking-sources-heading"
+          className={`mt-4 ${sourcesOpen ? "flex" : "hidden"} flex-wrap gap-x-7 gap-y-3.5 sm:flex`}
+        >
           {sources.map((source) => (
             <label
               key={source}
@@ -190,7 +223,7 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
             </label>
           ))}
         </div>
-        <p className="mt-4 font-serif text-[15px] italic text-muted">
+        <p className={`mt-4 font-serif text-[15px] italic text-muted ${sourcesOpen ? "" : "hidden"} sm:block`}>
           {selectedSources.size} of {sources.length} sources selected · Average calculated from selected sources.
         </p>
       </section>
@@ -239,8 +272,9 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
         </div>
       </div>
 
-      {/* Rankings table */}
-      <div className="overflow-x-auto">
+      {/* Rankings table. "relative" keeps the headings' hidden screen-reader labels inside
+          the scroll box; without it they widened the whole page on phones. */}
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse font-serif tabular-nums">
           <caption className="sr-only">Rankings by source</caption>
           <thead>
@@ -248,12 +282,12 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
               <th
                 scope="col"
                 aria-sort={sortSource === "Consensus" ? "ascending" : undefined}
-                className={`${th} w-12 sm:w-16 pr-3 text-left`}
+                className={`${th} ${pinRank} text-left`}
               >
                 Rank
               </th>
-              <th scope="col" className={`${th} pr-3 text-left`}>Player</th>
-              <th scope="col" className={`${th} w-12 sm:w-16 pr-3 text-left`}>Pos</th>
+              <th scope="col" className={`${th} ${pinPlayer} text-left`}>Player</th>
+              <th scope="col" className={`${th} hidden w-16 pr-3 text-left sm:table-cell`}>Pos</th>
               <th scope="col" className={`${th} hidden sm:table-cell pr-3 text-left`}>School</th>
               {displaySources.map((s) => {
                 const label = getSourceDisplay(s);
@@ -263,7 +297,7 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
                     key={s}
                     scope="col"
                     aria-sort={sorted ? "ascending" : undefined}
-                    className={`${th} ${getSourceWidth()} px-1.5 sm:px-2.5 text-right whitespace-nowrap`}
+                    className={`${th} w-11 ${getSourceWidth()} px-1 sm:px-2.5 text-right whitespace-nowrap`}
                   >
                     <button
                       type="button"
@@ -273,14 +307,9 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
                         sorted ? "text-ink underline decoration-[1.5px] underline-offset-4" : "text-muted hover:text-ink"
                       }`}
                     >
-                      {label === s ? (
-                        s
-                      ) : (
-                        <>
-                          <span aria-hidden="true">{label}</span>
-                          <span className="sr-only">{s}</span>
-                        </>
-                      )}
+                      <span aria-hidden="true" className="sm:hidden">{shortSource(s)}</span>
+                      <span aria-hidden="true" className="hidden sm:inline">{label}</span>
+                      <span className="sr-only">{s}</span>
                     </button>
                   </th>
                 );
@@ -289,22 +318,25 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
           </thead>
           <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {processed.map((r, i) => (
-              <tr key={r.slug + i} className="board-row border-b border-rule">
-                <td className={`py-2.5 pr-3 text-xl sm:text-2xl leading-none ${r.consensus !== null ? rankColor(r.consensus) : ""}`}>
+              <tr key={r.slug + i} className="board-row group border-b border-rule">
+                <td className={`${pinRank} group-hover:bg-paper-deep py-2.5 text-xl sm:text-2xl leading-none ${r.consensus !== null ? rankColor(r.consensus) : ""}`}>
                   {r.consensus !== null ? r.consensus : <span className="text-muted">—</span>}
                 </td>
-                <th scope="row" className="py-2.5 pr-3 text-left font-normal">
+                <th scope="row" className={`${pinPlayer} group-hover:bg-paper-deep py-2.5 text-left font-normal`}>
                   <Link
                     href={`/player/${r.slug}`}
                     className="block text-base sm:text-lg font-semibold leading-tight text-ink hover:text-accent transition-colors"
                   >
                     {r.player}
                   </Link>
-                  {r.school && (
-                    <span className="label-caps mt-0.5 block text-[11px] font-medium text-muted sm:hidden">{r.school}</span>
+                  {/* Phones: position and school under the name, in place of their own columns */}
+                  {(r.position || r.school) && (
+                    <span className="label-caps mt-0.5 block text-[11px] font-medium text-muted sm:hidden">
+                      {[normalizePosition(r.position), r.school].filter(Boolean).join(" · ")}
+                    </span>
                   )}
                 </th>
-                <td className="py-2.5 pr-3">
+                <td className="hidden py-2.5 pr-3 sm:table-cell">
                   <PositionBadge position={r.position} />
                 </td>
                 <td className="label-caps hidden sm:table-cell py-2.5 pr-3 text-xs font-medium text-muted">
@@ -314,7 +346,7 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
                   const val = r.source_rankings[s];
                   const num = typeof val === "number" ? val : null;
                   return (
-                    <td key={s} className="px-1.5 sm:px-2.5 py-2.5 text-right text-base sm:text-[17px]">
+                    <td key={s} className="px-1 sm:px-2.5 py-2.5 text-right text-[15px] sm:text-[17px]">
                       {num ? (
                         <span className={rankColor(num)}>{Math.round(num)}</span>
                       ) : val === "Unranked" ? (
