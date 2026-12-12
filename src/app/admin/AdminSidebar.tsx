@@ -37,6 +37,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/upload", label: "Upload" },
       { href: "/admin/walter-football", label: "Walter Football" },
+      { href: "/admin/cbs", label: "CBS Rankings" },
       { href: "/admin/draftbuzz", label: "DraftBuzz" },
       { href: "/admin/pff", label: "PFF Sync" },
       { href: "/admin/pff-board", label: "PFF Big Board" },
