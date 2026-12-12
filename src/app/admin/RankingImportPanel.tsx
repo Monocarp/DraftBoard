@@ -12,6 +12,8 @@ const STEP = 25;
 interface Props {
   /** Short site name for buttons and messages: "CBS", "PFSN". */
   label: string;
+  /** The panel's heading, when it imports less than the usual set. */
+  heading?: string;
   /** What the panel imports, shown under its heading. */
   description: string;
   fetchPreview: () => Promise<RankingPreview>;
@@ -21,7 +23,9 @@ interface Props {
   finish: (draftYear: number, importedIds: string[], clearStale: boolean, updated: string | null) => Promise<{ cleared: number }>;
 }
 
-export function RankingImportPanel({ label, description, fetchPreview, autoFetch, importStep, finish }: Props) {
+export function RankingImportPanel({
+  label, heading = "Rankings, position ranks, height, weight and class year", description, fetchPreview, autoFetch, importStep, finish,
+}: Props) {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<RankingPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +89,7 @@ export function RankingImportPanel({ label, description, fetchPreview, autoFetch
   return (
     <section className="space-y-4 border-t border-ink pt-4">
       <div>
-        <h2 className="label-caps text-[13px] text-ink">Rankings, position ranks, height, weight and class year</h2>
+        <h2 className="label-caps text-[13px] text-ink">{heading}</h2>
         <p className="mt-1 max-w-3xl font-serif text-sm italic leading-relaxed text-muted">{description}</p>
       </div>
 

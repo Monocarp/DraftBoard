@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { defaultDraftYear } from "@/lib/draftbuzz/mapping";
+import { RankingImportPanel } from "../RankingImportPanel";
 import {
-  createRun, deleteRun, getRunDetail, getRuns, importRunStep,
-  type ImportCounts, type RunDetail, type RunSummary,
+  createRun, deleteRun, finishRankingsImport, getRankingsPreview, getRunDetail, getRuns, importRankingsStep, importRunStep,
+  type ImportCounts, type RunDetail, type RunMode, type RunSummary,
 } from "./actions";
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -187,8 +188,8 @@ export function DraftBuzzManager() {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [year, setYear] = useState(() => defaultDraftYear());
-  const [newCode, setNewCode] = useState<{ code: string; runId: string } | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [newCode, setNewCode] = useState<{ code: string; runId: string; mode: RunMode } | null>(null);
+  const [creating, setCreating] = useState<RunMode | null>(null);
   const [codeCopied, setCodeCopied] = useState(false);
 
   const [selected, setSelected] = useState<string | null>(null);
@@ -208,23 +209,24 @@ export function DraftBuzzManager() {
 
   // While a collection is in progress, refresh every 5 s so the count moves.
   const collecting = runs?.some((r) => r.status === "collecting" && !r.expired);
+  const selectedIsRankings = runs?.find((r) => r.id === selected)?.mode === "rankings";
   useEffect(() => {
     if (!collecting || importing) return;
-    const t = setInterval(() => { loadRuns(); if (selected) loadDetail(selected); }, 5000);
+    const t = setInterval(() => { loadRuns(); if (selected && !selectedIsRankings) loadDetail(selected); }, 5000);
     return () => clearInterval(t);
-  }, [collecting, importing, selected, loadRuns, loadDetail]);
+  }, [collecting, importing, selected, selectedIsRankings, loadRuns, loadDetail]);
 
-  async function create() {
-    setCreating(true);
+  async function create(mode: RunMode) {
+    setCreating(mode);
     setError(null);
     try {
-      const { run, code } = await createRun(year);
-      setNewCode({ code, runId: run.id });
+      const { run, code } = await createRun(year, mode);
+      setNewCode({ code, runId: run.id, mode });
       setSelected(run.id);
       setDetail(null);
       await loadRuns();
-      await loadDetail(run.id);
-    } catch (e) { setError(errText(e)); } finally { setCreating(false); }
+      if (mode === "full") await loadDetail(run.id);
+    } catch (e) { setError(errText(e)); } finally { setCreating(null); }
   }
 
   async function runImport(runId: string) {
@@ -259,6 +261,10 @@ export function DraftBuzzManager() {
       {/* New run */}
       <section className={`${panel} space-y-4`}>
         <h2 className={h2}>Collect</h2>
+        <dl className="max-w-3xl space-y-1 font-serif text-[15px] leading-relaxed text-muted">
+          <div><dt className="inline font-semibold text-ink">Full collection: </dt><dd className="inline">every profile, for grades, bio and scouting text (10–15 minutes).</dd></div>
+          <div><dt className="inline font-semibold text-ink">Rankings only: </dt><dd className="inline">just DraftBuzz&apos;s overall list, for its overall and position ranks (about a minute).</dd></div>
+        </dl>
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="draftbuzz-year" className="label-caps mb-1.5 block text-[11px] text-muted">Draft class</label>
@@ -267,12 +273,14 @@ export function DraftBuzzManager() {
               {[thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
-          <button className={btnPrimary} onClick={create} disabled={creating}>{creating ? "Creating…" : "Create run code"}</button>
+          <button className={btnPrimary} onClick={() => create("full")} disabled={!!creating}>{creating === "full" ? "Creating…" : "Full collection code"}</button>
+          <button className={btnGhost} onClick={() => create("rankings")} disabled={!!creating}>{creating === "rankings" ? "Creating…" : "Rankings-only code"}</button>
         </div>
 
         {newCode && (
           <div className="space-y-3 border border-rule bg-paper-light p-4">
             <div className="flex flex-wrap items-center gap-3">
+              <span className="label-caps text-[11px] text-muted">{newCode.mode === "rankings" ? "Rankings-only code" : "Full collection code"}</span>
               <code className="border border-ink bg-paper px-3 py-1.5 font-mono text-lg font-bold tracking-widest text-ink">{newCode.code}</code>
               <button className={btnGhost} onClick={async () => { await navigator.clipboard.writeText(newCode.code); setCodeCopied(true); setTimeout(() => setCodeCopied(false), 2000); }}>
                 {codeCopied ? "Copied" : "Copy code"}
@@ -281,7 +289,11 @@ export function DraftBuzzManager() {
             <ol className="list-decimal space-y-0.5 pl-5 font-serif text-[15px] text-ink">
               <li>Open <a href="https://www.nfldraftbuzz.com/" target="_blank" rel="noreferrer" className={link}>nfldraftbuzz.com</a> in Chrome (complete the &quot;verify you&apos;re human&quot; check if it asks).</li>
               <li>Click the <b>DraftBuzz collector</b> bookmark, paste this code, and press Start.</li>
-              <li>Keep that tab open and in front for about 8 minutes. Progress shows below.</li>
+              <li>
+                {newCode.mode === "rankings"
+                  ? "Keep that tab open for about a minute while it reads the list. The rankings appear below when it's done."
+                  : "Keep that tab open and in front for 10–15 minutes. Progress shows below."}
+              </li>
             </ol>
             <p className="font-serif text-sm italic text-muted">The code works for 24 hours and is only shown now. If a run stops, click the bookmark again with the same code to resume.</p>
           </div>
@@ -294,22 +306,65 @@ export function DraftBuzzManager() {
           <h2 className={h2}>Runs</h2>
           <div className="divide-y divide-rule border-y border-rule">
             {runs.map((r) => (
-              <button key={r.id} aria-pressed={selected === r.id} onClick={() => { setSelected(r.id); setDetail(null); loadDetail(r.id); }}
+              <button key={r.id} aria-pressed={selected === r.id} onClick={() => { setSelected(r.id); setDetail(null); if (r.mode === "full") loadDetail(r.id); }}
                 className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 text-left font-serif text-[15px] tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${selected === r.id ? "bg-paper-deep" : "hover:bg-paper-deep"}`}>
                 <span className="font-semibold text-ink">{r.draftYear} class</span>
+                <span className="label-caps text-[11px] text-ink">{r.mode === "rankings" ? "Rankings only" : "Full"}</span>
                 <span className="text-muted">{when(r.createdAt)}</span>
                 <span className={`label-caps text-[11px] ${r.status === "imported" ? "text-grade-great" : r.status === "collected" ? "text-grade-good" : r.expired ? "text-muted" : "text-grade-elite"}`}>
                   {r.status === "collecting" ? (r.expired ? "expired" : "collecting") : r.status}
                 </span>
-                <span className="ml-auto text-muted">{r.received}/{r.expected || "?"} profiles</span>
+                <span className="ml-auto text-muted">
+                  {r.mode === "rankings" ? (r.expected ? `${r.expected} players listed` : "no list yet") : `${r.received}/${r.expected || "?"} profiles`}
+                </span>
               </button>
             ))}
           </div>
         </section>
       )}
 
+      {/* Selected rankings run */}
+      {run && run.mode === "rankings" && (
+        <section className={`${panel} space-y-5`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className={h2}>{run.draftYear} rankings run · {run.status === "collecting" && run.expired ? "expired" : run.status}</h2>
+            <button className={btnGhost}
+              onClick={async () => {
+                if (!window.confirm("Delete this run and its collected list? Rankings already imported are not affected.")) return;
+                try { await deleteRun(run.id); setSelected(null); if (newCode?.runId === run.id) setNewCode(null); await loadRuns(); } catch (e) { setError(errText(e)); }
+              }}>
+              Delete run
+            </button>
+          </div>
+          {run.status === "collecting" ? (
+            <p className="font-serif text-[15px] italic text-muted">
+              {run.expired
+                ? "This run expired before the list was collected."
+                : run.expected
+                  ? `${run.expected} players listed; waiting for the collector to finish…`
+                  : "Nothing collected yet — waiting for the bookmark to start on nfldraftbuzz.com."}
+            </p>
+          ) : (
+            <RankingImportPanel
+              key={run.id}
+              label="DraftBuzz"
+              heading="DraftBuzz overall and position ranks"
+              description={`DraftBuzz's overall list as collected ${when(run.collectedAt)}. Its "#" is the overall rank; the position rank is the player's place among DraftBuzz's group (QB, RB, WR, TE, OL, DL, LB, DB), as on its position pages and profiles. Nothing else on the player is changed.`}
+              autoFetch
+              fetchPreview={() => getRankingsPreview(run.id)}
+              importStep={importRankingsStep}
+              finish={async (draftYear, ids, clearStale, updated) => {
+                const res = await finishRankingsImport(run.id, draftYear, ids, clearStale, updated);
+                await loadRuns();
+                return res;
+              }}
+            />
+          )}
+        </section>
+      )}
+
       {/* Selected run */}
-      {run && (
+      {run && run.mode === "full" && (
         <section className={`${panel} space-y-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className={h2}>{run.draftYear} run · {run.status}</h2>

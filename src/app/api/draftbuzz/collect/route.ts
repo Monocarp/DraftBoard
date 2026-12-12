@@ -8,6 +8,9 @@
 //
 // CORS only allows the DraftBuzz origins. Nothing here writes player records;
 // profiles are staged until the admin imports them from the admin page.
+//
+// A rankings-only run (list_stats.mode = "rankings") collects just the overall
+// list: its manifest keeps each row's "#" and school, and it takes no profiles.
 
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -76,7 +79,7 @@ export async function POST(request: Request) {
   const client = db();
   const { data: run, error: runErr } = await client
     .from("draftbuzz_runs")
-    .select("id, draft_year, status, expires_at, manifest")
+    .select("id, draft_year, status, expires_at, manifest, list_stats")
     .eq("code_hash", createHash("sha256").update(code).digest("hex"))
     .maybeSingle();
   if (runErr) return json(origin, 500, { error: "Could not look up run." });
@@ -85,6 +88,8 @@ export async function POST(request: Request) {
   if (run.status === "imported") return json(origin, 409, { error: "This run was already imported. Create a new run to collect again." });
 
   const now = new Date().toISOString();
+  const runStats = (run.list_stats ?? {}) as Record<string, unknown>;
+  const mode = runStats.mode === "rankings" ? "rankings" : "full";
 
   try {
     switch (body.action) {
@@ -92,6 +97,7 @@ export async function POST(request: Request) {
         return json(origin, 200, {
           runId: run.id,
           draftYear: run.draft_year,
+          mode,
           manifest: Array.isArray(run.manifest) ? run.manifest : null,
           received: await receivedUrls(client, run.id),
         });
@@ -102,23 +108,28 @@ export async function POST(request: Request) {
         const entries = (Array.isArray(body.entries) ? body.entries : []).slice(0, MAX_MANIFEST)
           .map((e) => {
             const r = (e ?? {}) as Record<string, unknown>;
+            const rank = typeof r.rank === "number" && Number.isInteger(r.rank) && r.rank > 0 && r.rank <= 10000 ? r.rank : undefined;
+            const school = typeof r.school === "string" ? r.school.replace(/\s+/g, " ").trim().slice(0, 80) : "";
             return {
               url: typeof r.url === "string" ? r.url.slice(0, 200) : "",
               code: typeof r.code === "string" ? r.code.slice(0, 20) : "",
               name: typeof r.name === "string" ? r.name.replace(/\s+/g, " ").trim().slice(0, 120) : "",
+              ...(rank ? { rank } : {}),
+              ...(school ? { school } : {}),
             };
           })
           .filter((e) => /^\/Player\/[A-Za-z0-9._'-]+$/.test(e.url) && e.name);
         if (entries.length === 0) return json(origin, 400, { error: "Manifest contained no valid players." });
         const stats = body.listStats && typeof body.listStats === "object" ? body.listStats : {};
         const { error } = await client.from("draftbuzz_runs")
-          .update({ manifest: entries, list_stats: stats, profiles_expected: entries.length, updated_at: now })
+          .update({ manifest: entries, list_stats: { ...stats, ...(mode === "rankings" ? { mode } : {}) }, profiles_expected: entries.length, updated_at: now })
           .eq("id", run.id);
         if (error) throw new Error(error.message);
         return json(origin, 200, { ok: true, expected: entries.length });
       }
 
       case "batch": {
+        if (mode === "rankings") return json(origin, 409, { error: "This is a rankings-only run; it doesn't take profiles." });
         const raw = Array.isArray(body.profiles) ? body.profiles : [];
         if (raw.length > MAX_BATCH) return json(origin, 413, { error: `At most ${MAX_BATCH} profiles per batch.` });
         const profiles = raw.map(sanitizeProfile).filter((p): p is NonNullable<typeof p> => p !== null);

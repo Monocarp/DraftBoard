@@ -10,6 +10,10 @@
  * Parsing is label-based ("Last Updated:", "RELEASE SPEED:", ...) rather than
  * tied to row positions, and sends labels as-is; mapping them onto database
  * columns happens server-side (src/lib/draftbuzz/mapping.ts).
+ *
+ * A rankings-only run code reads just the overall list (each row's "#",
+ * position and school) and stops there: about a minute instead of opening
+ * every profile. Ranks are worked out server-side (src/lib/draftbuzz/rankings.ts).
  */
 (() => {
   "use strict";
@@ -56,10 +60,17 @@
       const last = text(tr.querySelector("span.lastName"));
       const cells = [...tr.cells].map(text);
       const code = CODE_RE.test(cells[3] || "") ? cells[3] : cells.find((c) => CODE_RE.test(c)) || "";
+      // "#" column: DraftBuzz's overall rank, numbered across pages (13–24 on page 2).
+      const rank = /^\d+$/.test(cells[0] || "") ? Number(cells[0]) : undefined;
+      // The school is only in the mascot image's name: "Ohio State Mascot".
+      const mascot = tr.querySelector('img[alt$="Mascot" i]');
+      const school = mascot ? mascot.getAttribute("alt").replace(/\s*mascot\s*$/i, "").replace(/\s+/g, " ").trim() : "";
       return {
         url: tr.getAttribute("data-href").split("?")[0],
         code,
         name: [first, last].filter(Boolean).join(" ") || text(tr.querySelector(".team-meta__name")),
+        rank,
+        school,
       };
     });
   }
@@ -220,6 +231,7 @@
     try {
       const start = await api("start", {});
       const year = start.draftYear;
+      const rankingsOnly = start.mode === "rankings";
       let manifest = start.manifest;
 
       // 1. Every player on the ALL list (pages past the end repeat the last page,
@@ -229,7 +241,7 @@
         const codes = {};
         let pages = 0;
         for (let page = 1; page <= MAX_LIST_PAGES && !stopped; page++) {
-          ui.status(`Reading player list, page ${page}…`);
+          ui.status(`Reading ${rankingsOnly ? "the rankings list" : "player list"}, page ${page}…`);
           ui.detail(`${seen.size} players found so far`);
           const rows = parseList(await fetchDoc(`/positions/ALL/${page}/${year}`));
           pages++;
@@ -242,6 +254,15 @@
         manifest = [...seen.values()];
         if (!manifest.length) throw new Error(`No players found on the ${year} list. Check the draft year on your admin page.`);
         await api("manifest", { entries: manifest, listStats: { pages, players: manifest.length, codes } });
+      }
+
+      // A rankings-only run is done once the list is in.
+      if (rankingsOnly) {
+        await api("finish", {});
+        ui.progress(1, 1);
+        ui.status(`Done — DraftBuzz's list of ${manifest.length} players collected.`, "#4ade80");
+        ui.detail("Go back to your admin page to import the rankings.");
+        return;
       }
 
       // 2. Profiles not yet received (resume-safe).
