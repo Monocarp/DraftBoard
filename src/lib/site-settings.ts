@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabase } from "@/lib/supabase";
+import { BIG_BOARD_BUILD_KEY, readBigBoardBuild, type BigBoardBuild } from "@/lib/consensusBoard";
 
 // Admin switches stored in the site_settings table
 // (supabase/migrations/20261214_site_settings.sql).
@@ -50,4 +51,15 @@ export async function getBigBoardSubheading(year: number): Promise<string | null
   if (error || !data) return null;
   const text = (data.value as Record<string, unknown> | null)?.[String(year)];
   return typeof text === "string" && text.trim() ? text : null;
+}
+
+/** How this class's consensus board was last built (Admin › Boards › Rebuild), or null. */
+export async function getBigBoardBuild(year: number): Promise<BigBoardBuild | null> {
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", BIG_BOARD_BUILD_KEY)
+    .maybeSingle();
+  if (error || !data) return null;
+  return readBigBoardBuild(data.value, year);
 }

@@ -21,6 +21,7 @@ import { SOURCE_WEIGHTS, RANKING_SOURCES } from "./types";
 // Sources excluded from public display (legacy migration artifacts); shared with
 // the consensus formula.
 import { HIDDEN_SOURCES, DEFAULT_CONSENSUS_SOURCES } from "./consensus";
+import { getBigBoardBuild } from "./site-settings";
 import { playerAge } from "./age";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -117,19 +118,24 @@ export async function getEnrichedBigBoard(): Promise<BigBoard> {
   if (playerError) console.error("Failed to fetch player details:", playerError.message);
   const playerMap = new Map((playerRows ?? []).map((p) => [p.slug as string, p]));
 
-  // Each player's best and worst rank among the consensus sources, to show
-  // how much the boards agree.
-  const consensusSources = new Set<string>(DEFAULT_CONSENSUS_SOURCES);
+  // Each player's best and worst rank among the sources the board was built
+  // from (Admin › Boards › Rebuild saves them; until then the Rankings page's
+  // defaults), to show how much the boards agree.
+  const build = await getBigBoardBuild(await getActiveDraftYear());
+  const boardSources: string[] = build?.sources.length ? build.sources : [...DEFAULT_CONSENSUS_SOURCES];
+  const consensusSources = new Set<string>(boardSources);
   const ranksById = new Map<string, number[]>();
   const sourcesSeen = new Set<string>();
   const ids = (playerRows ?? []).map((p) => p.id as string);
-  for (let i = 0; i < ids.length; i += 100) {
+  // Players per query so (players × sources) stays under the 1,000-row cap.
+  const perQuery = Math.max(1, Math.min(100, Math.floor(1000 / Math.max(1, consensusSources.size))));
+  for (let i = 0; i < ids.length; i += perQuery) {
     const { data, error } = await supabase
       .from("player_rankings")
       .select("player_id, source, overall_rank")
-      .in("player_id", ids.slice(i, i + 100))
+      .in("player_id", ids.slice(i, i + perQuery))
       .in("source", [...consensusSources])
-      .limit(1000); // 100 players × at most 7 sources stays under the 1,000-row cap
+      .limit(1000);
     if (error) { console.error("Failed to fetch board ranks:", error.message); break; }
     for (const r of data ?? []) {
       const rank = typeof r.overall_rank === "number" ? r.overall_rank : parseInt(String(r.overall_rank), 10);
@@ -160,7 +166,7 @@ export async function getEnrichedBigBoard(): Promise<BigBoard> {
     consensus: enrich(board.consensus),
     bengals: enrich(board.bengals),
     expanded: enrich(board.expanded),
-    sources: DEFAULT_CONSENSUS_SOURCES.filter((s) => sourcesSeen.has(s)),
+    sources: boardSources.filter((s) => sourcesSeen.has(s)),
   };
 }
 

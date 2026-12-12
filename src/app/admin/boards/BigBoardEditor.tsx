@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SortableBoardEditor, type BoardEntry } from "./SortableBoardEditor";
 import { reorderBoard, addPlayerToBoard, removePlayerFromBoard } from "./actions";
 import { ConsensusRebuildPanel } from "./ConsensusRebuildPanel";
+import type { BigBoardBuild } from "@/lib/consensusBoard";
 
 const TABS = [
   { key: "consensus", label: "Consensus" },
@@ -16,9 +17,12 @@ type BoardType = (typeof TABS)[number]["key"];
 export function BigBoardEditor({
   boards,
   draftYear,
+  build = null,
 }: {
   boards: Record<BoardType, BoardEntry[]>;
   draftYear: number;
+  /** How this class's consensus board was last built, if saved. */
+  build?: BigBoardBuild | null;
 }) {
   const [activeTab, setActiveTab] = useState<BoardType>("consensus");
   // After "Rebuild from consensus": the new entries, and a counter that remounts
@@ -58,6 +62,7 @@ export function BigBoardEditor({
             <ConsensusRebuildPanel
               key={draftYear}
               draftYear={draftYear}
+              saved={build}
               onRebuilt={(entries) => setRebuilt((prev) => ({ version: (prev?.version ?? 0) + 1, year: draftYear, entries }))}
             />
           )}

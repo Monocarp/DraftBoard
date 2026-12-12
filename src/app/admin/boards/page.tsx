@@ -1,5 +1,6 @@
 import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
 import { getActiveDraftYear } from "@/lib/draft-year";
+import { getBigBoardBuild } from "@/lib/site-settings";
 import { BigBoardEditor } from "./BigBoardEditor";
 
 export default async function AdminBoardsPage() {
@@ -8,6 +9,7 @@ export default async function AdminBoardsPage() {
   // Follows the site's 2026/2027 toggle, like the public boards
   const draftYear = await getActiveDraftYear();
 
+  const build = await getBigBoardBuild(draftYear);
   const { data: entries } = await supabase
     .from("board_entries")
     .select("id, board_type, rank, player_id, players!inner(slug, name, position, college, draft_year)")
@@ -50,7 +52,7 @@ export default async function AdminBoardsPage() {
         </p>
       </header>
 
-      <BigBoardEditor boards={boards} draftYear={draftYear} />
+      <BigBoardEditor boards={boards} draftYear={draftYear} build={build} />
     </div>
   );
 }

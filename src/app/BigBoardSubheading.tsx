@@ -91,7 +91,8 @@ export default function BigBoardSubheading({
       />
       <p className="mt-1 font-serif text-[15px] italic text-muted">
         <code className="font-mono text-[13px] not-italic">{"{count}"}</code> becomes the number of prospects ({count}),{" "}
-        <code className="font-mono text-[13px] not-italic">{"{sources}"}</code> the source list. Preview:{" "}
+        <code className="font-mono text-[13px] not-italic">{"{sources}"}</code> the sources the board was built from
+        (chosen in Admin › Boards when you rebuild it). Preview:{" "}
         <span className="text-ink">{fill(draft, count, sourcesText) || "(empty: the default will be used)"}</span>
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">

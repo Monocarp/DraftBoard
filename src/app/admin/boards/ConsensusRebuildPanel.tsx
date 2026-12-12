@@ -1,25 +1,40 @@
 "use client";
 
 // "Rebuild from consensus": preview the top N of the consensus rankings for the
-// class, then replace the class's consensus board with them.
+// class, then replace the class's consensus board with them. The number and
+// sources used are saved with the board; the panel starts from them next time.
 
 import { useState } from "react";
-import type { ConsensusBoardPreview, RebuiltEntry } from "@/lib/consensusBoard";
+import type { BigBoardBuild, ConsensusBoardPreview, RebuiltEntry } from "@/lib/consensusBoard";
 import { previewConsensusBoard, rebuildConsensusBoard } from "./consensusActions";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** "PFF, ESPN and CBS" */
+const listOf = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** "Top 150 from PFF, ESPN and CBS · built Dec 12, 2026" */
+function describeBuild(b: BigBoardBuild): string {
+  const day = b.builtAt ? new Date(b.builtAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+  return `Top ${b.count} from ${listOf(b.sources)}${b.minSources > 1 ? `, ranked by at least ${b.minSources} of them` : ""}${day ? ` · built ${day}` : ""}`;
+}
+
 export function ConsensusRebuildPanel({
   draftYear,
+  saved: savedBuild = null,
   onRebuilt,
 }: {
   draftYear: number;
+  /** How this class's board was last built, if it was built here since builds were saved. */
+  saved?: BigBoardBuild | null;
   onRebuilt: (entries: RebuiltEntry[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(150);
-  const [minSources, setMinSources] = useState(1);
-  const [sources, setSources] = useState<string[] | null>(null); // null: the Rankings page's defaults
+  const [saved, setSaved] = useState<BigBoardBuild | null>(savedBuild);
+  // Start from the last build; without one, 150 from the Rankings page's defaults.
+  const [count, setCount] = useState(savedBuild?.count ?? 150);
+  const [minSources, setMinSources] = useState(savedBuild?.minSources ?? 1);
+  const [sources, setSources] = useState<string[] | null>(savedBuild?.sources ?? null); // null: the Rankings page's defaults
   const [preview, setPreview] = useState<ConsensusBoardPreview | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<"preview" | "rebuild" | null>(null);
@@ -47,9 +62,14 @@ export function ConsensusRebuildPanel({
     if (!preview) return;
     setBusy("rebuild"); setError(null);
     try {
-      const res = await rebuildConsensusBoard(draftYear, preview.picks.map((p) => p.playerId));
+      const used = preview.sources.filter((s) => (sources ?? []).includes(s.source)).map((s) => s.source);
+      const res = await rebuildConsensusBoard(draftYear, preview.picks.map((p) => p.playerId), { sources: used, minSources: preview.minSources });
       onRebuilt(res.entries);
-      setDone(`Replaced the ${draftYear} consensus board: ${res.removed} entries out, ${res.entries.length} in.`);
+      if (res.build) setSaved(res.build);
+      setDone(
+        `Replaced the ${draftYear} consensus board: ${res.removed} entries out, ${res.entries.length} in.`
+        + (res.buildError ? ` The sources couldn't be saved for the Big Board's description (${res.buildError}).` : ""),
+      );
       setPreview(null);
     } catch (e) {
       setError(message(e));
@@ -69,14 +89,19 @@ export function ConsensusRebuildPanel({
 
   if (!open) {
     return (
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="label-caps border border-ink px-3 py-2 text-[12px] text-ink transition-colors hover:bg-paper-deep"
         >
-          Rebuild from consensus rankings…
+          Rebuild: choose number and sources…
         </button>
+        {!done && (
+          <span className="font-serif text-[15px] text-muted">
+            {saved ? <><span className="text-ink">{describeBuild(saved)}</span>.</> : "No build saved for this class yet; the Big Board lists the Rankings page's default sources."}
+          </span>
+        )}
         {done && (
           <span aria-live="polite" className="font-serif text-[15px] text-ink">
             <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
@@ -98,8 +123,11 @@ export function ConsensusRebuildPanel({
           <h2 className="label-caps text-[13px] text-ink">Rebuild the {draftYear} consensus board from the consensus rankings</h2>
           <p className="mt-1 max-w-3xl font-serif text-sm italic text-muted">
             Uses the Rankings page&apos;s consensus formula (each source&apos;s rank as a percentile of its list, weighted by
-            tier). Preview first; nothing changes until you replace the board.
+            tier). Preview first; nothing changes until you replace the board. The number and sources you use are saved
+            with it: the Big Board&apos;s <code className="font-mono text-[13px] not-italic">{"{sources}"}</code> and its
+            rank ranges follow them.
           </p>
+          {saved && <p className="mt-1 font-serif text-sm text-ink">Last build: {describeBuild(saved)}.</p>}
         </div>
         <button type="button" onClick={() => { setOpen(false); setConfirming(false); }} className="label-caps shrink-0 px-1 py-1 text-[11px] text-muted transition-colors hover:text-ink">
           Close
@@ -143,7 +171,7 @@ export function ConsensusRebuildPanel({
       {preview && (
         <div className="mt-3">
           <div className="mb-1.5 font-serif text-sm italic text-muted">
-            Sources ({selectedCount} selected; the Rankings page&apos;s defaults are checked first time):
+            Sources ({selectedCount} selected; {saved ? "your last build's" : "the Rankings page's defaults"} are checked first time):
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1.5">
             {preview.sources.map((s) => (

@@ -775,6 +775,10 @@ percentile_i = 1 - (rank_i - 1) / (n_i - 1)
 
 Ranks are assigned as integers before filtering. Sources not ranking a player are skipped (their weight is excluded from the denominator too).
 
+### Building the Big Board from it
+
+`/admin/boards` → Consensus tab → **Rebuild: choose number and sources…** (`ConsensusRebuildPanel`, `src/lib/consensusBoard.ts`): top N players by this formula over the sources you tick, optionally only players ranked by at least M of them; preview, then replace the class's consensus board. Replacing also saves `{ count, sources, minSources, builtAt }` for that class in `site_settings` key `big_board_build` (`{ "<year>": … }`). The panel starts from it next time, and the public Big Board uses those sources for its sub-heading `{sources}` and for each player's best/worst "Range across boards". With nothing saved for a class, both fall back to `DEFAULT_CONSENSUS_SOURCES`. `{count}` is always the number of players on the board now, so hand edits after a rebuild still show.
+
 ### Hidden Sources (filtered from all public queries)
 
 ```ts
