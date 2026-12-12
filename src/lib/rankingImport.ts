@@ -33,6 +33,8 @@ export interface RankedProspect {
   grade?: string;
   /** The site's written analysis, when it gives one (ESPN). */
   analysis?: string;
+  /** The site's NFL comparison, when its list gives one (Bleacher Report). */
+  comp?: string;
 }
 
 export interface RankImportItem {
@@ -56,6 +58,7 @@ export interface RankImportItem {
   siteUrl: string;
   grade?: string;
   analysis?: string;
+  comp?: string;
 }
 
 export interface RankUnmatched {
@@ -141,6 +144,7 @@ export function matchRankedList(
         siteUrl: p.url ?? "",
         ...(p.grade ? { grade: p.grade } : {}),
         ...(p.analysis ? { analysis: p.analysis } : {}),
+        ...(p.comp ? { comp: p.comp } : {}),
       }))
       .sort((a, b) => a.overallRank - b.overallRank),
     unmatched: unmatched

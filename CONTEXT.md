@@ -556,6 +556,13 @@ Pulls the same data from PFF's Premium Stats Pro API (`https://api.pff.com`, con
 - Not available from the API (left out): RB zone/gap rushing grades, WR elusiveness, TD/INT ratios, QB intermediate/deep grades and deep/screen yards, WR/TE deep yards (`passing-depth` / `receiving-depth` returned 500/504 when built).
 - Big Board ranks and scouting text (Summary, Pros/Cons, Bottom Line, Player Comp) are not in the API — use the PFF Big Board collector (below) or the "PFF Big Board" upload.
 
+### Bleacher Report Big Board (`/admin/bleacher-report`, `lib/bleacherReport/`)
+
+B/R publishes each board update as a new article, so the admin pastes its link (the last one imported is kept in `site_settings` as `bleacher_report_board_url`). B/R's pages are Next.js: the article body is read from the page's `self.__next_f.push` data, not rendered HTML.
+
+- **Board** (`parse.ts` `fetchBRBoard`, then the shared `lib/rankingImport`) — the 2027 boards are an embedded widget (`<iframe>`) whose page holds `var D=[[rank, name, pos, school, class, jersey, ht, wt, grade, scout, report URL, archetype, prev rank, grade history], …]`; the 2026 boards were a "Rank. Pos Name, School (Grade)" list in the article. Writes source `"Bleacher Report"`: overall rank, position rank within B/R's labels (computed from board order; matches the reports' "POSITION RANK"), grade to `site_ratings`/`overview` (one decimal, truncated as B/R shows it), `player_comps` from the archetype's "(comps: A, B)", height/weight/class as bio (priority 2; `rJr.` → `RS Jr.`). Date = the widget's `UPDATED`. The 2026 article keeps long paragraphs as RSC text rows (`"$29"` → `29:T<hex bytes>,…`), resolved by `textRows`.
+- **Reports** (`reportImport.ts`) — for matched players with a report link: commentary sections Overview (scout bio removed) / Positives ("Where He Wins") / Negatives ("Areas of Improvement") / "Grade and Archetype" (rank lines dropped: they date from the report, the board's are current), plus measurables once B/R adds testing numbers; `projected_rounds` only when the grade line names a round (2027 grades give a tier instead); `player_comps` only from a "PRO COMPARISON:" line (2026 reports).
+
 ### College Name Normalization
 
 During any import that touches the college field:
@@ -850,6 +857,7 @@ Every public route has `error.tsx` (retry boundary) and `loading.tsx` (skeleton 
 | `/admin/draftbuzz` | DraftBuzz collector (replaces `Site Data Procurement/DraftBuzz_Selenium.py`): bookmarklet, run codes, data-quality report, import |
 | `/admin/pff-board` | PFF Big Board collector (replaces `Site Data Procurement/PFF_Com.py`): bookmarklet, run codes, match review, import; adds PFF board players missing from the class |
 | `/admin/pff` | PFF API sync: fetch NCAA reports for a draft class, review name matches, apply grades/stats/alignments (replaces the PFF_Stats spreadsheet upload) |
+| `/admin/bleacher-report` | Bleacher Report big board + scouting reports from a pasted B/R article link (replaces `Site Data Procurement/BR_Rank_Selenium.py` and `BR_Reports_Selenium.py`); see §8 |
 | `/admin/updates` | Site update log entries |
 | `/admin/colors` | Static color system visual reference |
 

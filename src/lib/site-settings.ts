@@ -28,6 +28,15 @@ export async function arePositionBoardsHidden(year: number): Promise<boolean> {
   return (await getHiddenBoardYears()).years.includes(year);
 }
 
+/** The last Bleacher Report big board article imported (a URL string). */
+export const BR_BOARD_URL_KEY = "bleacher_report_board_url";
+
+/** A setting's stored value, or null when it is unset or the table is missing. */
+export async function getSiteSetting(key: string): Promise<unknown> {
+  const { data, error } = await supabase.from("site_settings").select("value").eq("key", key).maybeSingle();
+  return error || !data ? null : data.value;
+}
+
 /** Admin-written sub-heading under "The Big Board", per draft year: { "2027": "…" }. */
 export const BIG_BOARD_SUBHEADING_KEY = "big_board_subheading";
 

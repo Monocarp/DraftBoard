@@ -39,6 +39,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/admin/walter-football", label: "Walter Football" },
       { href: "/admin/cbs", label: "CBS Rankings" },
       { href: "/admin/pfsn", label: "PFSN Big Board" },
+      { href: "/admin/bleacher-report", label: "Bleacher Report" },
       { href: "/admin/espn", label: "ESPN Best Available" },
       { href: "/admin/birth-dates", label: "Birth Dates (Wikidata)" },
       { href: "/admin/draftbuzz", label: "DraftBuzz" },
