@@ -3,7 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import PositionBadge from "@/components/PositionBadge";
-import { normalizePosition, ALL_POSITIONS, SOURCE_WEIGHTS } from "@/lib/types";
+import { normalizePosition, ALL_POSITIONS } from "@/lib/types";
+import { consensusScore, rankListSizes, DEFAULT_CONSENSUS_SOURCES } from "@/lib/consensus";
 import type { RankingEntry } from "@/lib/types";
 
 export default function RankingsView({ rankings, sourceDates }: { rankings: RankingEntry[]; sourceDates: Record<string, string> }) {
@@ -20,20 +21,11 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
   }, [rankings]);
 
   // Compute per-source list sizes (non-null entries) for percentile normalisation
-  const listSizes = useMemo(() => {
-    const sizes: Record<string, number> = {};
-    rankings.forEach((r) =>
-      Object.entries(r.source_rankings).forEach(([src, v]) => {
-        if (typeof v === "number") sizes[src] = (sizes[src] ?? 0) + 1;
-      })
-    );
-    return sizes;
-  }, [rankings]);
+  const listSizes = useMemo(() => rankListSizes(rankings), [rankings]);
 
   // Default: Tier 1 + Tier 2 sources checked; Tier 3 unchecked
   const defaultSources = useMemo(() => {
-    const tier1and2 = ["PFF", "ESPN", "Brugler", "NFL.com", "Bleacher Report", "CBS", "Walter Football"];
-    return new Set(tier1and2.filter(s => sources.includes(s)));
+    return new Set<string>(DEFAULT_CONSENSUS_SOURCES.filter(s => sources.includes(s)));
   }, [sources]);
 
   const [selectedSources, setSelectedSources] = useState<Set<string>>(defaultSources);
@@ -74,20 +66,8 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
   const processed = useMemo(() => {
     // Step 1: compute weighted-percentile score for every player
     const withScores = rankings.map((r) => {
-      let totalWeight = 0;
-      let totalScore = 0;
-      let sourceCount = 0;
-      Object.entries(r.source_rankings).forEach(([src, v]) => {
-        if (!selectedSources.has(src) || typeof v !== "number") return;
-        const n = listSizes[src] ?? 1;
-        const pct = n < 2 ? 1 : Math.max(0, Math.min(1, 1 - (v - 1) / (n - 1)));
-        const w = SOURCE_WEIGHTS[src] ?? 0.5;
-        totalWeight += w;
-        totalScore += w * pct;
-        sourceCount++;
-      });
-      const consensusScore = totalWeight > 0 ? totalScore / totalWeight : -1;
-      return { ...r, consensusScore, sourceCount };
+      const { score, sourceCount } = consensusScore(r.source_rankings, listSizes, selectedSources);
+      return { ...r, consensusScore: score, sourceCount };
     });
 
     // Step 2: rank all players by score (before filtering) so rank numbers are stable
@@ -123,7 +103,7 @@ export default function RankingsView({ rankings, sourceDates }: { rankings: Rank
         return aVal - bVal;
       })
       .slice(0, showAll ? undefined : 300);
-  }, [rankings, search, posFilter, sortSource, selectedSources, showAll]);
+  }, [rankings, listSizes, search, posFilter, sortSource, selectedSources, showAll]);
 
   const presentPositions = new Set(rankings.map((r) => normalizePosition(r.position)));
   const visiblePositions = ALL_POSITIONS.filter((p) => p === "ALL" || presentPositions.has(p));

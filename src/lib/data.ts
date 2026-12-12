@@ -18,8 +18,9 @@ import { SOURCE_WEIGHTS, RANKING_SOURCES } from "./types";
 
 // ─── Source Filtering ────────────────────────────────────────────────────────
 
-/** Sources excluded from public display (legacy migration artifacts). */
-const HIDDEN_SOURCES = new Set(["Bleacher", "Con", "Premier Con."]);
+// Sources excluded from public display (legacy migration artifacts); shared with
+// the consensus formula.
+import { HIDDEN_SOURCES } from "./consensus";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

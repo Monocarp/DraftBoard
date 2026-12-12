@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SortableBoardEditor, type BoardEntry } from "./SortableBoardEditor";
 import { reorderBoard, addPlayerToBoard, removePlayerFromBoard } from "./actions";
+import { ConsensusRebuildPanel } from "./ConsensusRebuildPanel";
 
 const TABS = [
   { key: "consensus", label: "Consensus" },
@@ -20,6 +21,13 @@ export function BigBoardEditor({
   draftYear: number;
 }) {
   const [activeTab, setActiveTab] = useState<BoardType>("consensus");
+  // After "Rebuild from consensus": the new entries, and a counter that remounts
+  // the consensus editor with them (its entries are initial state).
+  // Dropped when the class changes, so coming back to this class reads the board fresh.
+  const [rebuilt, setRebuilt] = useState<{ version: number; year: number; entries: BoardEntry[] } | null>(null);
+  if (rebuilt && rebuilt.year !== draftYear) setRebuilt(null);
+  const entriesFor = (key: BoardType) =>
+    key === "consensus" && rebuilt && rebuilt.year === draftYear ? rebuilt.entries : boards[key];
 
   return (
     <div>
@@ -44,10 +52,17 @@ export function BigBoardEditor({
       {/* Board editor per tab */}
       {TABS.map((tab) => (
         <div key={tab.key} className={activeTab === tab.key ? "" : "hidden"}>
+          {tab.key === "consensus" && (
+            <ConsensusRebuildPanel
+              key={draftYear}
+              draftYear={draftYear}
+              onRebuilt={(entries) => setRebuilt((prev) => ({ version: (prev?.version ?? 0) + 1, year: draftYear, entries }))}
+            />
+          )}
           {/* keyed by class: entries are initial state, so switching class must remount */}
           <SortableBoardEditor
-            key={`${draftYear}-${tab.key}`}
-            initialEntries={boards[tab.key]}
+            key={`${draftYear}-${tab.key}-${tab.key === "consensus" ? rebuilt?.version ?? 0 : 0}`}
+            initialEntries={entriesFor(tab.key)}
             boardLabel={`${draftYear} ${tab.label} Board`}
             draftYear={draftYear}
             onReorder={(ids) => reorderBoard(tab.key, ids)}
