@@ -1,8 +1,9 @@
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
 import { getActiveDraftYear } from "@/lib/draft-year";
 import { BigBoardEditor } from "./BigBoardEditor";
 
 export default async function AdminBoardsPage() {
+  await requireAdmin();
   const supabase = await createSupabaseServer();
   // Follows the site's 2026/2027 toggle, like the public boards
   const draftYear = await getActiveDraftYear();
@@ -35,18 +36,19 @@ export default async function AdminBoardsPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Board Editor: {draftYear} class</h1>
-        <p className="text-sm text-gray-400 mt-1">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Players &amp; boards</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Board Editor: {draftYear} class</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Switch classes with the year toggle at the top. Drag to reorder, search to add, ✕ to remove.{" "}
           <a
             href="/admin/boards/positions"
-            className="text-orange-400 hover:text-orange-300 transition-colors"
+            className="not-italic text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
           >
             Position Boards →
           </a>
         </p>
-      </div>
+      </header>
 
       <BigBoardEditor boards={boards} draftYear={draftYear} />
     </div>

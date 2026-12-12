@@ -1,4 +1,4 @@
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
 import { notFound } from "next/navigation";
 import { PlayerEditorForm } from "../PlayerEditorForm";
 
@@ -7,6 +7,7 @@ export default async function EditPlayerPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await requireAdmin();
   const { slug } = await params;
   const supabase = await createSupabaseServer();
 

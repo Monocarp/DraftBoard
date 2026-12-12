@@ -15,6 +15,9 @@ interface AdminPlayer {
   hasProfile: boolean;
 }
 
+const th = "label-caps pb-2.5 text-[11px] font-semibold text-muted";
+const cell = "py-2 pr-4 text-[15px]";
+
 export function AdminPlayerList({ players }: { players: AdminPlayer[] }) {
   const [search, setSearch] = useState("");
   const [filterProfile, setFilterProfile] = useState<"all" | "with" | "without">("all");
@@ -38,39 +41,29 @@ export function AdminPlayerList({ players }: { players: AdminPlayer[] }) {
   return (
     <div>
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+      <div className="mb-4 flex flex-col gap-x-8 gap-y-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="block w-full sm:max-w-md">
+          <span className="sr-only">Search players by name, school, or position</span>
           <input
             type="text"
             placeholder="Search players by name, school, or position…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
+            className="w-full border-0 border-b border-ink bg-transparent px-0.5 py-2 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
           />
-        </div>
+        </label>
 
-        <div className="flex gap-1 rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-1">
+        <div role="group" aria-label="Profile" className="flex flex-wrap gap-0.5">
           {(["all", "with", "without"] as const).map((f) => (
             <button
               key={f}
+              type="button"
+              aria-pressed={filterProfile === f}
               onClick={() => setFilterProfile(f)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+              className={`label-caps px-2.5 py-2 text-xs transition-colors ${
                 filterProfile === f
-                  ? "bg-orange-500/20 text-orange-400"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-ink text-paper"
+                  : "text-ink hover:bg-paper-deep"
               }`}
             >
               {f === "all" ? "All" : f === "with" ? "Has Profile" : "No Profile"}
@@ -80,95 +73,100 @@ export function AdminPlayerList({ players }: { players: AdminPlayer[] }) {
       </div>
 
       {/* Results count */}
-      <p className="text-xs text-gray-500 mb-3">
+      <p className="mb-3 font-serif text-sm italic text-muted">
         {filtered.length} player{filtered.length !== 1 ? "s" : ""} shown
       </p>
 
       {/* Player Table */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[#2a3a4e] text-left text-xs text-gray-500 uppercase tracking-wider">
-                <th className="px-4 py-3">Player</th>
-                <th className="px-4 py-3">Pos</th>
-                <th className="px-4 py-3 hidden sm:table-cell">School</th>
-                <th className="px-4 py-3 hidden md:table-cell">Year</th>
-                <th className="px-4 py-3 hidden md:table-cell">Proj Rd</th>
-                <th className="px-4 py-3">Profile</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#2a3a4e]">
-              {filtered.map((p) => (
-                <tr key={p.id} className="board-row">
-                  <td className="px-4 py-3">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <thead>
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} pr-4 text-left`}>Player</th>
+              <th scope="col" className={`${th} pr-4 text-left`}>Pos</th>
+              <th scope="col" className={`${th} pr-4 text-left hidden sm:table-cell`}>School</th>
+              <th scope="col" className={`${th} pr-4 text-left hidden md:table-cell`}>Year</th>
+              <th scope="col" className={`${th} pr-4 text-left hidden md:table-cell`}>Proj Rd</th>
+              <th scope="col" className={`${th} pr-4 text-left`}>Profile</th>
+              <th scope="col" className={`${th} text-right`}>Actions</th>
+            </tr>
+          </thead>
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
+            {filtered.map((p) => (
+              <tr key={p.id} className="board-row border-b border-rule">
+                <td className={cell}>
+                  <Link
+                    href={`/admin/player/${p.slug}`}
+                    className="font-semibold text-ink transition-colors hover:text-accent"
+                  >
+                    {p.name}
+                  </Link>
+                </td>
+                <td className="py-2 pr-4">
+                  {p.position ? (
+                    <span className="label-caps text-[13px] text-ink">{p.position}</span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+                <td className={`${cell} hidden text-muted sm:table-cell`}>
+                  {p.college ?? "—"}
+                </td>
+                <td className={`${cell} hidden text-muted md:table-cell`}>
+                  {p.year ?? "—"}
+                </td>
+                <td className={`${cell} hidden text-muted md:table-cell`}>
+                  {p.projected_round ?? "—"}
+                </td>
+                <td className={cell}>
+                  {p.hasProfile ? (
+                    <span className="label-caps text-[13px] text-grade-great" title="Has profile">
+                      ✓<span className="sr-only"> Has profile</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted" title="No profile">
+                      —<span className="sr-only"> No profile</span>
+                    </span>
+                  )}
+                </td>
+                <td className="py-2 text-right">
+                  <div className="flex items-center justify-end gap-2">
+                    {!p.hasProfile && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setCreatingId(p.id);
+                          const result = await createProfile(p.id);
+                          if (result?.error) {
+                            alert(result.error);
+                          } else {
+                            window.location.reload();
+                          }
+                          setCreatingId(null);
+                        }}
+                        disabled={creatingId === p.id}
+                        className="label-caps whitespace-nowrap border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {creatingId === p.id ? "…" : "+ Profile"}
+                      </button>
+                    )}
                     <Link
                       href={`/admin/player/${p.slug}`}
-                      className="font-medium text-white hover:text-orange-400 transition-colors"
+                      className="label-caps border border-rule px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:border-ink hover:text-ink"
                     >
-                      {p.name}
+                      Edit
                     </Link>
-                  </td>
-                  <td className="px-4 py-3 text-gray-400">{p.position ?? "—"}</td>
-                  <td className="px-4 py-3 text-gray-400 hidden sm:table-cell">
-                    {p.college ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-gray-400 hidden md:table-cell">
-                    {p.year ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 text-gray-400 hidden md:table-cell">
-                    {p.projected_round ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {p.hasProfile ? (
-                      <span className="inline-flex items-center rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-400 border border-green-500/30">
-                        ✓
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-full bg-gray-500/10 px-2 py-0.5 text-xs text-gray-500 border border-gray-500/30">
-                        —
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {!p.hasProfile && (
-                        <button
-                          onClick={async () => {
-                            setCreatingId(p.id);
-                            const result = await createProfile(p.id);
-                            if (result?.error) {
-                              alert(result.error);
-                            } else {
-                              window.location.reload();
-                            }
-                            setCreatingId(null);
-                          }}
-                          disabled={creatingId === p.id}
-                          className="rounded-md bg-orange-500/10 border border-orange-500/30 px-3 py-1 text-xs text-orange-400 hover:bg-orange-500/20 hover:border-orange-500/50 disabled:opacity-50 transition-colors"
-                        >
-                          {creatingId === p.id ? "…" : "+ Profile"}
-                        </button>
-                      )}
-                      <Link
-                        href={`/admin/player/${p.slug}`}
-                        className="rounded-md border border-[#2a3a4e] px-3 py-1 text-xs text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
-                      >
-                        Edit
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
         {filtered.length === 0 && (
-          <div className="px-4 py-12 text-center text-gray-500">
+          <p className="py-12 text-center font-serif text-lg italic text-muted">
             No players found matching your search.
-          </div>
+          </p>
         )}
       </div>
     </div>

@@ -28,45 +28,46 @@ function PlayerCard({
 
   return (
     <div
-      className={`flex-1 rounded-lg border p-4 ${
-        isKeep ? "border-green-600 bg-green-950/20" : "border-[#2a3a4e] bg-[#0f1825]"
+      className={`flex-1 border p-4 ${
+        isKeep ? "border-grade-great bg-paper-deep" : "border-rule bg-paper-light"
       }`}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
-          <p className="font-semibold text-white">{player.name}</p>
-          <p className="text-xs text-gray-400 font-mono">{player.slug}</p>
+          <p className="font-serif text-base font-semibold text-ink">{player.name}</p>
+          <p className="font-mono text-[12.5px] text-muted">{player.slug}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           {player.hasProfile && (
-            <span className="text-xs bg-orange-500/20 text-orange-400 border border-orange-500/30 px-1.5 py-0.5 rounded">
+            <span className="label-caps border border-current px-1.5 py-0.5 text-[11px] text-grade-elite">
               Has Profile
             </span>
           )}
-          <span className="text-xs text-gray-500">{player.draftYear}</span>
+          <span className="font-serif text-sm tabular-nums text-muted">{player.draftYear}</span>
         </div>
       </div>
 
-      <div className="text-xs text-gray-400 mb-3 space-y-0.5">
+      <div className="mb-3 space-y-0.5 font-serif text-sm text-ink">
         <p>
-          <span className="text-gray-500">Pos:</span> {player.position ?? <span className="text-red-400">—</span>}
-          <span className="ml-3 text-gray-500">College:</span> {player.college ?? <span className="text-red-400">—</span>}
+          <span className="label-caps text-[11px] text-muted">Pos:</span> {player.position ?? <span className="text-accent">—</span>}
+          <span className="label-caps ml-3 text-[11px] text-muted">College:</span> {player.college ?? <span className="text-accent">—</span>}
         </p>
         {tables.length > 0 ? (
           <p>
-            <span className="text-gray-500">Data:</span>{" "}
+            <span className="label-caps text-[11px] text-muted">Data:</span>{" "}
             {tables.map(([t, c]) => `${t.replace(/_/g, " ")} (${c})`).join(", ")}
-            <span className="ml-1 text-white font-medium">— {total} rows</span>
+            <span className="ml-1 font-semibold text-ink tabular-nums">— {total} rows</span>
           </p>
         ) : (
-          <p className="text-gray-600">No related data</p>
+          <p className="italic text-muted">No related data</p>
         )}
       </div>
 
       <button
+        type="button"
         onClick={onMerge}
         disabled={acting}
-        className="w-full py-1.5 text-xs font-medium rounded border border-green-600 text-green-400 hover:bg-green-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="label-caps w-full border border-ink py-1.5 text-[11px] text-ink transition-colors hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-ink"
       >
         {acting ? "Merging…" : "Keep this one →"}
       </button>
@@ -127,63 +128,66 @@ export function DuplicatePlayersTab() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">Duplicate Players</h2>
-          <p className="text-sm text-gray-400 mt-0.5">
+          <h2 className="font-serif text-2xl font-semibold text-ink">Duplicate Players</h2>
+          <p className="mt-0.5 font-serif text-sm italic text-muted">
             Finds players whose names match when stripped of punctuation and spacing.
           </p>
         </div>
         <button
+          type="button"
           onClick={runAudit}
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium rounded-lg bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
         >
           {loading ? "Scanning…" : pairs === null ? "Run Audit" : "Re-run Audit"}
         </button>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-900/20 border border-red-500/30 text-red-400 text-sm">
+        <div role="alert" className="mb-4 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
           {error}
         </div>
       )}
 
       {pairs !== null && (
-        <div className="mb-4 flex items-center gap-4 text-sm text-gray-400">
+        <div aria-live="polite" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-serif text-[15px] text-muted tabular-nums">
           <span>
-            <span className="text-white font-medium">{pairs.length}</span> potential duplicate pair{pairs.length !== 1 ? "s" : ""} found
+            <span className="font-semibold text-ink">{pairs.length}</span> potential duplicate pair{pairs.length !== 1 ? "s" : ""} found
           </span>
           {resolvedCount > 0 && (
             <span>
-              <span className="text-green-400 font-medium">{merged.size}</span> merged,{" "}
-              <span className="text-gray-300 font-medium">{dismissed.size}</span> dismissed
+              <span className="font-semibold text-grade-great">{merged.size}</span> merged,{" "}
+              <span className="font-semibold text-ink">{dismissed.size}</span> dismissed
             </span>
           )}
         </div>
       )}
 
       {visiblePairs.length === 0 && pairs !== null && (
-        <div className="text-center py-12 text-gray-500">
+        <div className="py-12 text-center font-serif text-lg italic text-muted">
           {pairs.length === 0
             ? "✓ No duplicate players found."
             : "All duplicates resolved."}
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-8">
         {visiblePairs.map((pair) => (
           <div
             key={pair.pairKey}
-            className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-4"
+            className="border-t border-ink pt-3"
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-yellow-400 bg-yellow-400/10 border border-yellow-400/20 px-2 py-0.5 rounded">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <span className="label-caps border border-rule px-1.5 py-0.5 text-[11px] text-grade-good">
                 {pair.reason}
               </span>
               <button
+                type="button"
                 onClick={() => setDismissed((prev) => new Set(prev).add(pair.pairKey))}
-                className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
+                className="label-caps px-1 py-1 text-[11px] text-muted transition-colors hover:text-ink"
               >
                 Dismiss
               </button>
@@ -196,7 +200,7 @@ export function DuplicatePlayersTab() {
                 onMerge={() => handleMerge(pair, pair.playerA, pair.playerB)}
                 acting={acting === pair.pairKey}
               />
-              <div className="flex items-center justify-center text-gray-600 font-bold text-lg sm:flex-col">
+              <div aria-hidden="true" className="flex items-center justify-center font-serif text-lg text-muted sm:flex-col">
                 ↔
               </div>
               <PlayerCard
@@ -208,7 +212,7 @@ export function DuplicatePlayersTab() {
             </div>
 
             {merged.has(pair.pairKey) && (
-              <p className="mt-2 text-xs text-green-400">✓ Merged successfully</p>
+              <p className="mt-2 font-serif text-sm text-grade-great">✓ Merged successfully</p>
             )}
           </div>
         ))}

@@ -41,25 +41,26 @@ function CollegeRow({
   }
 
   return (
-    <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-4">
+    <div className="board-row border-b border-rule py-3">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         {/* Raw name + source */}
         <div className="flex-1 min-w-0">
-          <p className="font-mono text-sm text-white truncate">{entry.raw_name}</p>
+          <p className="truncate font-mono text-[13px] text-ink">{entry.raw_name}</p>
           {entry.source && (
-            <p className="mt-0.5 text-xs text-gray-500">source: {entry.source}</p>
+            <p className="label-caps mt-0.5 text-[11px] text-muted">source: {entry.source}</p>
           )}
         </div>
 
         {/* Arrow */}
-        <span className="hidden sm:block text-gray-600">→</span>
+        <span aria-hidden="true" className="hidden sm:block text-muted">→</span>
 
         {/* Canonical picker */}
         <select
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
           disabled={isPending}
-          className="w-full sm:w-56 rounded-lg border border-[#2a3a4e] bg-[#0a0f1a] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none disabled:opacity-50"
+          aria-label={`Canonical name for ${entry.raw_name}`}
+          className="w-full sm:w-56 border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value="">— pick canonical —</option>
           {canonicals.map((c) => (
@@ -72,16 +73,18 @@ function CollegeRow({
         {/* Actions */}
         <div className="flex gap-2 shrink-0">
           <button
+            type="button"
             onClick={handleApprove}
             disabled={isPending || !selected}
-            className="rounded-lg bg-orange-500 px-3 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-40 transition-colors"
+            className="label-caps bg-ink px-3 py-2.5 text-[12px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-ink"
           >
             Approve
           </button>
           <button
+            type="button"
             onClick={handleDismiss}
             disabled={isPending}
-            className="rounded-lg border border-[#2a3a4e] px-3 py-2 text-sm text-gray-400 hover:text-white hover:border-gray-500 disabled:opacity-40 transition-colors"
+            className="label-caps border border-ink px-3 py-2.5 text-[12px] text-ink transition-colors hover:bg-paper-light disabled:cursor-not-allowed disabled:opacity-40"
           >
             Dismiss
           </button>
@@ -89,7 +92,7 @@ function CollegeRow({
       </div>
 
       {error && (
-        <p className="mt-2 text-xs text-red-400">{error}</p>
+        <p role="alert" className="mt-2 font-serif text-sm text-accent">{error}</p>
       )}
     </div>
   );
@@ -121,37 +124,40 @@ export function CollegeReviewManager({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-6 py-12 text-center">
-        <p className="text-gray-400">No pending colleges — all school names are normalized.</p>
+      <div className="border-y border-rule px-6 py-12 text-center">
+        <p className="font-serif text-lg italic text-muted">No pending colleges — all school names are normalized.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-400">{items.length} unresolved school name{items.length !== 1 ? "s" : ""}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-serif text-[15px] italic text-muted">{items.length} unresolved school name{items.length !== 1 ? "s" : ""}</p>
         <button
+          type="button"
           onClick={handleDismissAll}
           disabled={isPending}
-          className="text-sm text-gray-500 hover:text-red-400 disabled:opacity-40 transition-colors"
+          className="label-caps border border-accent px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
         >
           Dismiss all
         </button>
       </div>
 
       {globalError && (
-        <p className="text-sm text-red-400">{globalError}</p>
+        <p role="alert" className="font-serif text-[15px] text-accent">{globalError}</p>
       )}
 
-      {items.map((entry) => (
-        <CollegeRow
-          key={entry.id}
-          entry={entry}
-          canonicals={canonicals}
-          onResolved={handleResolved}
-        />
-      ))}
+      <div className="border-t-[1.5px] border-ink [&>div:last-child]:border-b-[1.5px] [&>div:last-child]:border-b-ink">
+        {items.map((entry) => (
+          <CollegeRow
+            key={entry.id}
+            entry={entry}
+            canonicals={canonicals}
+            onResolved={handleResolved}
+          />
+        ))}
+      </div>
     </div>
   );
 }

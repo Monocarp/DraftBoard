@@ -44,55 +44,70 @@ function DateRow({ item, onRemove }: { item: SourceDate; onRemove: (id: string) 
   };
 
   return (
-    <tr className="border-b border-[#2a3a4e]/50 hover:bg-[#0d1320]/50">
-      <td className="px-4 py-2.5 text-white font-medium">{item.source}</td>
-      <td className="px-4 py-2.5">
+    <tr className="board-row border-b border-rule">
+      <td className="py-2 pr-4 text-[15px] font-semibold text-ink">{item.source}</td>
+      <td className="py-2 pr-4 text-[15px]">
         {editing ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"
               value={dateVal}
               onChange={(e) => setDateVal(e.target.value)}
-              className="rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-2 py-1 text-sm text-white focus:border-orange-500 focus:outline-none"
+              aria-label={`Last updated date for ${item.source}`}
+              className="border border-rule bg-paper-light px-2 py-1 font-serif text-sm text-ink focus:border-ink focus:outline-none"
             />
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className="text-xs text-green-400 hover:text-green-300 font-medium"
+              className="label-caps bg-ink px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               {saving ? "..." : "Save"}
             </button>
             <button
+              type="button"
               onClick={() => { setEditing(false); setDateVal(toInputDate(displayDate)); }}
-              className="text-xs text-gray-500 hover:text-gray-400"
+              className="label-caps px-1 py-1.5 text-[11px] text-muted transition-colors hover:text-ink"
             >
               Cancel
             </button>
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => setEditing(true)}
-            className="text-gray-300 hover:text-orange-400 transition-colors"
+            className="text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
             title="Click to edit"
           >
             {formatDate(displayDate)}
           </button>
         )}
       </td>
-      <td className="px-4 py-2.5 text-right">
+      <td className="py-2 text-right">
         {confirmDelete ? (
           <div className="flex items-center justify-end gap-2">
-            <button onClick={handleDelete} className="text-xs text-red-400 hover:text-red-300 font-medium">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="label-caps bg-accent px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:bg-ink"
+            >
               Delete
             </button>
-            <button onClick={() => setConfirmDelete(false)} className="text-xs text-gray-500 hover:text-gray-400">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="label-caps px-1 py-1.5 text-[11px] text-muted transition-colors hover:text-ink"
+            >
               Cancel
             </button>
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => setConfirmDelete(true)}
-            className="text-gray-600 hover:text-red-400 transition-colors"
+            aria-label={`Delete ${item.source}`}
+            title={`Delete ${item.source}`}
+            className="px-1 text-lg leading-none text-muted transition-colors hover:text-accent"
           >
             ×
           </button>
@@ -154,45 +169,55 @@ export function SourceDatesManager({
     setMocks((prev) => prev.filter((d) => d.id !== id));
   };
 
+  const th = "label-caps pb-2 text-[11px] font-semibold text-muted";
+  const inputClass = "border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint focus:border-ink focus:outline-none";
+  const labelClass = "label-caps mb-1.5 block text-[11px] text-muted";
+
   const renderTable = (items: SourceDate[], label: string) => (
-    <div className="rounded-xl border border-[#2a3a4e] overflow-hidden">
-      <div className="bg-[#0d1320] px-4 py-3 border-b border-[#2a3a4e]">
-        <h3 className="text-sm font-medium text-white">
-          {label} <span className="text-gray-500 font-normal">({items.length})</span>
-        </h3>
-      </div>
-      <table className="min-w-full text-sm">
-        <thead>
-          <tr className="bg-[#0a0f1a] border-b border-[#2a3a4e]">
-            <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">Source</th>
-            <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">Last Updated</th>
-            <th className="px-4 py-2 text-right text-xs font-medium text-gray-400 w-20"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.length === 0 ? (
-            <tr>
-              <td colSpan={3} className="px-4 py-6 text-center text-gray-600">
-                No {label.toLowerCase()} dates yet.
-              </td>
+    <section>
+      <h2 className="label-caps mb-3 border-t border-ink pt-3 text-[13px] text-ink">
+        {label} <span className="text-muted">({items.length})</span>
+      </h2>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
+          <thead>
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} pr-4 text-left`}>Source</th>
+              <th scope="col" className={`${th} pr-4 text-left`}>Last Updated</th>
+              <th scope="col" className={`${th} w-20 text-right`}><span className="sr-only">Actions</span></th>
             </tr>
-          ) : (
-            items.map((item) => (
-              <DateRow key={item.id} item={item} onRemove={handleRemove} />
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="py-6 text-center font-serif italic text-muted">
+                  No {label.toLowerCase()} dates yet.
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <DateRow key={item.id} item={item} onRemove={handleRemove} />
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 
   return (
-    <div className="space-y-6">
-      {/* Add button */}
-      <div className="flex justify-end">
+    <div className="space-y-8">
+      {/* Info note + add button */}
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <p className="max-w-2xl font-serif text-sm italic text-muted">
+          Dates are <strong className="font-semibold not-italic text-ink">automatically updated</strong> when you upload new rankings or mocks via the Upload page.
+          Click any date to edit it manually.
+        </p>
         <button
+          type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 transition-colors"
+          aria-expanded={showAdd}
+          className="label-caps shrink-0 bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent"
         >
           + Add Source Date
         </button>
@@ -200,62 +225,61 @@ export function SourceDatesManager({
 
       {/* Add form */}
       {showAdd && (
-        <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-          <h3 className="text-sm font-medium text-white mb-3">Add Source Date</h3>
+        <section className="border-t border-ink pt-4">
+          <h2 className="label-caps mb-3 text-[13px] text-ink">Add Source Date</h2>
 
           {addError && (
-            <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <div role="alert" className="mb-3 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
               {addError}
             </div>
           )}
 
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Source</label>
+              <label htmlFor="source-date-source" className={labelClass}>Source</label>
               <input
+                id="source-date-source"
                 type="text"
                 value={newSource}
                 onChange={(e) => setNewSource(e.target.value)}
                 placeholder="e.g. PFF, CBS, ESPN"
-                className="w-48 rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                className={`${inputClass} w-48`}
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Type</label>
+              <label htmlFor="source-date-type" className={labelClass}>Type</label>
               <select
+                id="source-date-type"
                 value={newType}
                 onChange={(e) => setNewType(e.target.value as "ranking" | "mock")}
-                className="rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                className={inputClass}
               >
                 <option value="ranking">Ranking</option>
                 <option value="mock">Mock Draft</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Date</label>
+              <label htmlFor="source-date-date" className={labelClass}>Date</label>
               <input
+                id="source-date-date"
                 type="date"
                 value={newDate}
                 onChange={(e) => setNewDate(e.target.value)}
-                className="rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                className={inputClass}
               />
             </div>
             <button
+              type="button"
               onClick={handleAdd}
               disabled={adding}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+              className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               {adding ? "Adding..." : "Add"}
             </button>
           </div>
-        </div>
+        </section>
       )}
-
-      {/* Info note */}
-      <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-3 text-xs text-gray-500">
-        💡 Dates are <strong className="text-gray-400">automatically updated</strong> when you upload new rankings or mocks via the Upload page.
-        Click any date to edit it manually.
-      </div>
 
       {/* Tables */}
       {renderTable(rankings, "Rankings")}

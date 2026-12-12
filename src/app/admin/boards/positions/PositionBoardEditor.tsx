@@ -22,19 +22,21 @@ export function PositionBoardEditor({
   return (
     <div>
       {/* Group tabs */}
-      <div className="flex flex-wrap gap-1 mb-6 rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-1 w-fit">
+      <div role="group" aria-label="Position group" className="mb-6 flex flex-wrap gap-0.5">
         {groupOrder.map((group) => (
           <button
             key={group}
+            type="button"
+            aria-pressed={activeGroup === group}
             onClick={() => setActiveGroup(group)}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            className={`label-caps px-2.5 py-2 text-xs transition-colors ${
               activeGroup === group
-                ? "bg-orange-500/20 text-orange-400"
-                : "text-gray-400 hover:text-white"
+                ? "bg-ink text-paper"
+                : "text-ink hover:bg-paper-deep"
             }`}
           >
             {group}
-            <span className="ml-1 text-xs text-gray-600">{groups[group]?.length ?? 0}</span>
+            <span className={`ml-1 font-serif text-[13px] font-normal tracking-normal tabular-nums ${activeGroup === group ? "text-paper" : "text-muted"}`}>{groups[group]?.length ?? 0}</span>
           </button>
         ))}
       </div>

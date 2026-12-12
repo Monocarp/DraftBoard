@@ -60,78 +60,82 @@ export function CleanupManager() {
   return (
     <div className="space-y-6">
       {/* Run Audit Button */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
+          type="button"
           onClick={runAudit}
           disabled={loading}
-          className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+          className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
         >
           {loading ? "Scanning…" : "Run Audit"}
         </button>
         {players && (
-          <span className="text-sm text-gray-400">
+          <span aria-live="polite" className="font-serif text-[15px] italic text-muted">
             Found {players.length} incomplete player{players.length !== 1 ? "s" : ""}
             {removed.size > 0 && (
-              <span className="text-red-400"> · {removed.size} removed</span>
+              <span className="not-italic text-accent"> · {removed.size} removed</span>
             )}
             {skipped.size > 0 && (
-              <span className="text-gray-500"> · {skipped.size} skipped</span>
+              <span> · {skipped.size} skipped</span>
             )}
           </span>
         )}
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
           {error}
         </div>
       )}
 
       {/* No results */}
       {players && players.length === 0 && (
-        <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">
-          ✓ All players have valid position and college data. Nothing to clean up.
+        <div className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-grade-great">✓ Done</span>
+          All players have valid position and college data. Nothing to clean up.
         </div>
       )}
 
       {/* All resolved */}
       {players && players.length > 0 && pending?.length === 0 && (
-        <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">
-          ✓ All {players.length} players reviewed — {removed.size} removed, {skipped.size} skipped.
+        <div className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-grade-great">✓ Done</span>
+          All {players.length} players reviewed — {removed.size} removed, {skipped.size} skipped.
         </div>
       )}
 
-      {/* Player Cards */}
+      {/* Player rows */}
       {pending && pending.length > 0 && (
-        <div className="space-y-3">
+        <ul className="border-y-[1.5px] border-ink divide-y divide-rule">
           {pending.map((p) => {
             const dataCount = totalData(p);
             const isActing = acting === p.id;
 
             return (
-              <div
+              <li
                 key={p.id}
-                className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-4"
+                className="board-row py-3"
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   {/* Player info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-white">
+                      <span className="font-serif text-base font-semibold text-ink">
                         {p.name}
                       </span>
                       {p.hasProfile && (
-                        <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-medium text-blue-400">
+                        <span className="label-caps border border-current px-1.5 py-0.5 text-[11px] text-grade-elite">
                           HAS PROFILE
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-1 flex items-center gap-3 text-xs">
-                      <span className={p.position && !new Set(["", "TBD", "tbd", "N/A", "—"]).has(p.position.trim()) ? "text-gray-400" : "text-red-400 font-semibold"}>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-serif text-sm">
+                      <span className={p.position && !new Set(["", "TBD", "tbd", "N/A", "—"]).has(p.position.trim()) ? "text-muted" : "text-accent font-semibold"}>
                         Position: {p.position || "—"}
                       </span>
-                      <span className={p.college && !new Set(["", "TBD", "tbd", "N/A", "—"]).has(p.college.trim()) ? "text-gray-400" : "text-red-400 font-semibold"}>
+                      <span className={p.college && !new Set(["", "TBD", "tbd", "N/A", "—"]).has(p.college.trim()) ? "text-muted" : "text-accent font-semibold"}>
                         School: {p.college || "—"}
                       </span>
                     </div>
@@ -142,14 +146,14 @@ export function CleanupManager() {
                         {Object.entries(p.dataCounts).map(([table, count]) => (
                           <span
                             key={table}
-                            className="inline-block rounded bg-yellow-500/10 border border-yellow-500/20 px-1.5 py-0.5 text-[10px] text-yellow-400"
+                            className="label-caps inline-block border border-rule px-1.5 py-0.5 text-[11px] text-grade-good"
                           >
                             {table}: {count}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="mt-1.5 text-[10px] text-gray-600">
+                      <p className="mt-1.5 font-serif text-sm italic text-muted">
                         No related data in any table
                       </p>
                     )}
@@ -158,32 +162,34 @@ export function CleanupManager() {
                   {/* Actions */}
                   <div className="flex items-center gap-2 shrink-0">
                     <button
+                      type="button"
                       onClick={() => handleSkip(p.id)}
                       disabled={isActing}
-                      className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-white hover:border-gray-500 disabled:opacity-50 transition-colors"
+                      className="label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Keep
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleRemove(p)}
                       disabled={isActing}
-                      className="rounded-lg bg-red-500/20 border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/30 disabled:opacity-50 transition-colors"
+                      className="label-caps border border-accent px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isActing ? "Deleting…" : "Remove"}
                     </button>
                   </div>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* Legend */}
       {players === null && !loading && (
-        <div className="rounded-lg bg-[#111827] border border-[#2a3a4e] p-4 text-xs text-gray-500 space-y-1">
+        <div className="max-w-3xl space-y-1 border-t border-rule pt-3 font-serif text-sm text-muted">
           <p>
-            <strong className="text-gray-400">What this does:</strong> Scans for players with missing or
+            <strong className="font-semibold text-ink">What this does:</strong> Scans for players with missing or
             &quot;TBD&quot; position or college fields.
           </p>
           <p>
@@ -191,8 +197,8 @@ export function CleanupManager() {
             Players with existing data (rankings, mocks, etc.) will have that data deleted too.
           </p>
           <p>
-            Use <strong className="text-green-400">Keep</strong> to skip a player or{" "}
-            <strong className="text-red-400">Remove</strong> to delete them and all their related data.
+            Use <strong className="font-semibold text-grade-great">Keep</strong> to skip a player or{" "}
+            <strong className="font-semibold text-accent">Remove</strong> to delete them and all their related data.
           </p>
         </div>
       )}

@@ -15,6 +15,26 @@ const VIA_NOTE: Record<string, string> = {
   "name-scan": "Found by full-name scan, not the AI pass — confirm the discussion is substantive",
 };
 
+const btnPrimary =
+  "label-caps border border-ink bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink";
+const btnPrimarySm =
+  "label-caps border border-ink bg-ink px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink";
+const btnSecondarySm =
+  "label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const btnDangerSm =
+  "label-caps border border-accent px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const messageBox = "border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink";
+const summaryClass = "label-caps cursor-pointer text-[11px] text-muted transition-colors hover:text-ink";
+
+function ErrorMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className={messageBox}>
+      <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+      {children}
+    </div>
+  );
+}
+
 function ExtractCard({ x, onChanged, setError }: {
   x: ReviewExtract;
   onChanged: () => void;
@@ -32,30 +52,31 @@ function ExtractCard({ x, onChanged, setError }: {
   }
 
   return (
-    <div className={`rounded-xl border p-4 space-y-3 ${approved ? "border-green-500/30 bg-green-500/5" : "border-[#2a3a4e] bg-[#1a2332]"}`}>
+    <article className="space-y-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-white">
-            <span className={approved ? "text-green-400" : "text-gray-500"}>{approved ? "✓" : "○"}</span> {x.name}
-          </p>
-          <p className="text-xs text-gray-500">{x.slug} · ~{words(x.text)} words</p>
-          {x.via && VIA_NOTE[x.via] && <p className="mt-1 text-xs text-yellow-400/90">{VIA_NOTE[x.via]}</p>}
-          {!x.hasPlayer && <p className="mt-1 text-xs text-red-400">Player is no longer on the board — this extract can&apos;t be published.</p>}
+        <div className="min-w-0">
+          <h3 className="font-serif text-lg font-semibold leading-snug text-ink">
+            <span aria-hidden="true" className={approved ? "text-grade-great" : "text-muted"}>{approved ? "✓" : "○"}</span>
+            <span className="sr-only">{approved ? "Approved:" : "Pending:"}</span> {x.name}
+          </h3>
+          <p className="font-serif text-sm tabular-nums text-muted">{x.slug} · ~{words(x.text)} words</p>
+          {x.via && VIA_NOTE[x.via] && <p className="mt-1 font-serif text-sm italic text-grade-good">{VIA_NOTE[x.via]}</p>}
+          {!x.hasPlayer && <p className="mt-1 font-serif text-sm text-accent">Player is no longer on the board — this extract can&apos;t be published.</p>}
         </div>
         {!editing && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {approved ? (
-              <button disabled={busy} onClick={() => act(() => setExtractStatus(x.id, false))}
-                className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">Un-approve</button>
+              <button type="button" disabled={busy} onClick={() => act(() => setExtractStatus(x.id, false))}
+                className={btnSecondarySm}>Un-approve</button>
             ) : (
-              <button disabled={busy} onClick={() => act(() => setExtractStatus(x.id, true))}
-                className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40">Approve</button>
+              <button type="button" disabled={busy} onClick={() => act(() => setExtractStatus(x.id, true))}
+                className={btnPrimarySm}>Approve</button>
             )}
-            <button disabled={busy} onClick={() => { setDraft(x.text); setEditing(true); }}
-              className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">Edit</button>
-            <button disabled={busy}
+            <button type="button" disabled={busy} onClick={() => { setDraft(x.text); setEditing(true); }}
+              className={btnSecondarySm}>Edit</button>
+            <button type="button" disabled={busy}
               onClick={() => { if (window.confirm(`Delete the extract for ${x.name}?`)) act(() => deleteExtract(x.id)); }}
-              className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/10 disabled:opacity-40">Delete</button>
+              className={btnDangerSm}>Delete</button>
           </div>
         )}
       </div>
@@ -66,31 +87,32 @@ function ExtractCard({ x, onChanged, setError }: {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             rows={12}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-3 text-sm text-gray-200 focus:border-orange-500 focus:outline-none"
+            aria-label={`Extract for ${x.name}`}
+            className="w-full border border-rule bg-paper-light p-3 font-serif text-[15px] leading-relaxed text-ink focus:border-ink focus:outline-none"
           />
-          <div className="flex gap-2">
-            <button disabled={busy || !draft.trim()} onClick={() => act(async () => { await saveExtractText(x.id, draft); setEditing(false); })}
-              className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-600 disabled:opacity-40">Save &amp; approve</button>
-            <button disabled={busy} onClick={() => setEditing(false)}
-              className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5">Cancel</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !draft.trim()} onClick={() => act(async () => { await saveExtractText(x.id, draft); setEditing(false); })}
+              className={btnPrimarySm}>Save &amp; approve</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)}
+              className={btnSecondarySm}>Cancel</button>
           </div>
         </div>
       ) : (
         <>
           <details open={!approved}>
-            <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">Extract (what gets published)</summary>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{x.text}</p>
+            <summary className={summaryClass}>Extract (what gets published)</summary>
+            <p className="mt-2 max-w-3xl whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-ink">{x.text}</p>
           </details>
           {x.rawText && x.rawText !== x.text && (
             <details>
-              <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">Original before the GM filter (~{words(x.rawText)} words)</summary>
-              <p className="mt-1 text-xs text-gray-500">If something important was cut, use Edit to add it back.</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-400">{x.rawText}</p>
+              <summary className={summaryClass}>Original before the GM filter (~{words(x.rawText)} words)</summary>
+              <p className="mt-1 font-serif text-sm italic text-muted">If something important was cut, use Edit to add it back.</p>
+              <p className="mt-2 max-w-3xl whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-muted">{x.rawText}</p>
             </details>
           )}
         </>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -114,8 +136,8 @@ export function ReviewTab() {
 
   useEffect(() => { load(); }, [load]);
 
-  if (error && !data) return <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>;
-  if (!data) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error && !data) return <ErrorMessage>{error}</ErrorMessage>;
+  if (!data) return <p className="font-serif italic text-muted">Loading…</p>;
 
   const approvedTotal = data.reduce((n, e) => n + e.extracts.filter((x) => x.status === "approved").length, 0);
   const ep = data.find((e) => e.id === selected) ?? null;
@@ -138,38 +160,41 @@ export function ReviewTab() {
   return (
     <div className="space-y-6">
       {/* Publish */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-white">{approvedTotal} approved extract{approvedTotal === 1 ? "" : "s"} ready to publish</p>
-          <p className="text-xs text-gray-500">Appends each one to the player&apos;s commentary for that podcast. Safe to run twice — an episode already on a profile is skipped.</p>
+      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-4">
+        <div className="min-w-0">
+          <p className="font-serif text-lg font-semibold tabular-nums text-ink">{approvedTotal} approved extract{approvedTotal === 1 ? "" : "s"} ready to publish</p>
+          <p className="max-w-3xl font-serif text-sm italic text-muted">Appends each one to the player&apos;s commentary for that podcast. Safe to run twice — an episode already on a profile is skipped.</p>
         </div>
-        <button onClick={publish} disabled={publishing || approvedTotal === 0}
-          className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-40">
+        <button type="button" onClick={publish} disabled={publishing || approvedTotal === 0} className={btnPrimary}>
           {publishing ? "Publishing…" : "Publish all approved"}
         </button>
-      </div>
+      </section>
 
       {publishResult && (
-        <div className={`rounded-lg border px-4 py-3 text-sm space-y-1 ${publishResult.errors.length ? "border-yellow-500/30 bg-yellow-500/10" : "border-green-500/30 bg-green-500/10"}`}>
-          <p className="text-white">
+        <div role="status" className={`${messageBox} space-y-1`}>
+          <p>
+            <span className={`label-caps mr-2 text-[11px] ${publishResult.errors.length ? "text-grade-good" : "text-grade-great"}`}>
+              {publishResult.errors.length ? "Warning" : "Done"}
+            </span>
             Published {publishResult.written} new
             {publishResult.existed > 0 && `, ${publishResult.existed} were already on profiles`}
             {publishResult.episodesCompleted > 0 && ` · ${publishResult.episodesCompleted} episode${publishResult.episodesCompleted === 1 ? "" : "s"} finished`}
           </p>
-          {publishResult.skipped.map((s) => <p key={s} className="text-xs text-yellow-400">Skipped: {s}</p>)}
-          {publishResult.errors.map((s) => <p key={s} className="text-xs text-red-400">Failed: {s}</p>)}
+          {publishResult.skipped.map((s) => <p key={s} className="text-sm text-grade-good">Skipped: {s}</p>)}
+          {publishResult.errors.map((s) => <p key={s} className="text-sm text-accent">Failed: {s}</p>)}
         </div>
       )}
 
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
       {data.length === 0 ? (
-        <p className="text-sm text-gray-500">Nothing to review. Process an episode on the Episodes tab.</p>
+        <p className="font-serif italic text-muted">Nothing to review. Process an episode on the Episodes tab.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <select value={selected ?? ""} onChange={(e) => setSelected(e.target.value)}
-              className="min-w-0 max-w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none">
+              aria-label="Episode to review"
+              className="min-w-0 max-w-full border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink focus:border-ink focus:outline-none">
               {data.map((e) => (
                 <option key={e.id} value={e.id}>
                   [{e.date}] {e.podcastName} — {e.title.slice(0, 60)} ({e.extracts.filter((x) => x.status === "pending").length} pending)
@@ -180,30 +205,30 @@ export function ReviewTab() {
 
           {ep && (
             <>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-                <span className="text-gray-400">{ep.extracts.length} extracts</span>
-                <span className="text-yellow-400">{pending.length} pending</span>
-                <span className="text-green-400">{approved.length} approved</span>
-                <div className="flex gap-2 ml-auto">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <span className="label-caps text-xs tabular-nums text-muted">{ep.extracts.length} extracts</span>
+                <span className="label-caps text-xs tabular-nums text-grade-good">{pending.length} pending</span>
+                <span className="label-caps text-xs tabular-nums text-grade-great">{approved.length} approved</span>
+                <div className="ml-auto flex flex-wrap gap-2">
                   {pending.length > 0 && (
-                    <button disabled={bulkBusy} onClick={() => bulk(() => setEpisodeExtractsStatus(ep.id, true))}
-                      className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40">Approve all pending</button>
+                    <button type="button" disabled={bulkBusy} onClick={() => bulk(() => setEpisodeExtractsStatus(ep.id, true))}
+                      className={btnPrimarySm}>Approve all pending</button>
                   )}
                   {approved.length > 0 && (
-                    <button disabled={bulkBusy} onClick={() => bulk(() => setEpisodeExtractsStatus(ep.id, false))}
-                      className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">Un-approve all</button>
+                    <button type="button" disabled={bulkBusy} onClick={() => bulk(() => setEpisodeExtractsStatus(ep.id, false))}
+                      className={btnSecondarySm}>Un-approve all</button>
                   )}
                 </div>
               </div>
 
               {ep.extracts.length === 0 ? (
-                <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-3">
-                  <p className="text-sm text-gray-400">No player extracts in this episode — either nothing substantive was discussed, or everything went to the unmatched queue.</p>
-                  <button disabled={bulkBusy} onClick={() => bulk(() => markEpisodeDone(ep.id))}
-                    className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">Mark episode done</button>
+                <div className="space-y-3 border-t border-ink pt-4">
+                  <p className="max-w-3xl font-serif text-[15px] italic text-muted">No player extracts in this episode — either nothing substantive was discussed, or everything went to the unmatched queue.</p>
+                  <button type="button" disabled={bulkBusy} onClick={() => bulk(() => markEpisodeDone(ep.id))}
+                    className={btnSecondarySm}>Mark episode done</button>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-rule border-y border-ink">
                   {[...pending, ...approved].map((x) => (
                     <ExtractCard key={`${x.id}:${x.status}:${x.text.length}`} x={x} onChanged={load} setError={setError} />
                   ))}

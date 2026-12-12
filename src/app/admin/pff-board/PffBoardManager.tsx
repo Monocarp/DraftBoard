@@ -11,10 +11,14 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const pct = (filled: number, of: number) => (of ? Math.round((filled / of) * 100) : 0);
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
 
-const card = "rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5";
-const btn = "rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-40";
-const btnPrimary = `${btn} bg-orange-500 text-white hover:bg-orange-600`;
-const btnGhost = `${btn} border border-[#2a3a4e] text-gray-300 hover:text-white hover:bg-white/5`;
+const panel = "border-t border-ink pt-4";
+const h2 = "label-caps text-[13px] text-ink";
+const h3 = "label-caps mb-2 text-[11px] text-muted";
+const btn = "label-caps px-4 py-2.5 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50";
+const btnPrimary = `${btn} bg-ink text-paper hover:bg-accent disabled:hover:bg-ink`;
+const btnGhost = `${btn} border border-ink text-ink hover:bg-paper-deep disabled:hover:bg-transparent`;
+const summaryCls = "cursor-pointer font-serif text-sm text-muted transition-colors hover:text-ink";
+const link = "text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent";
 
 const HOW: Record<string, string> = { pff_id: "PFF id", exact: "name", suffix: "name w/o suffix", fuzzy: "similar name", created: "added" };
 
@@ -41,17 +45,18 @@ function Bookmarklet() {
   }, []);
 
   return (
-    <div className={`${card} space-y-3`}>
-      <p className="text-sm font-semibold text-white">One-time setup: the collector bookmark</p>
-      <p className="text-sm text-gray-400">
+    <section className={`${panel} space-y-3`}>
+      <h2 className={h2}>One-time setup: the collector bookmark</h2>
+      <p className="max-w-3xl font-serif text-[15px] leading-relaxed text-muted">
         Drag this button onto your Chrome bookmarks bar (press Ctrl+Shift+B if the bar is hidden). It runs in
         whichever browser you click it in, using that browser&apos;s PFF sign-in.
       </p>
       <div className="flex flex-wrap items-center gap-3">
+        {/* Plain serif label (no label-caps) so the text on the button is exactly the bookmark's name. */}
         <a
           ref={linkRef}
           onClick={(e) => { e.preventDefault(); alert("Drag this button to your bookmarks bar, then click it while you're on pff.com."); }}
-          className="cursor-grab rounded-lg bg-orange-500/15 border border-orange-500/40 px-4 py-2 text-sm font-semibold text-orange-300"
+          className="inline-flex cursor-grab items-center border-[1.5px] border-ink bg-paper-light px-4 py-2 font-serif text-base font-semibold text-ink transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:cursor-grabbing"
         >
           ⤓ PFF Big Board collector
         </a>
@@ -62,7 +67,7 @@ function Bookmarklet() {
           {copied ? "Copied" : "Copy bookmark code instead"}
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -70,11 +75,11 @@ function Bookmarklet() {
 
 function FillBar({ filled, of }: { filled: number; of: number }) {
   const p = pct(filled, of);
-  const color = p >= 90 ? "bg-green-500" : p >= 40 ? "bg-yellow-500" : "bg-red-500";
+  const color = p >= 90 ? "bg-grade-great" : p >= 40 ? "bg-grade-good" : "bg-grade-poor";
   return (
     <div className="flex items-center gap-2">
-      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#0d1320]"><div className={`h-full ${color}`} style={{ width: `${p}%` }} /></div>
-      <span className="w-20 text-xs text-gray-400">{filled}/{of} · {p}%</span>
+      <div className="h-1.5 w-24 shrink-0 overflow-hidden bg-rule"><div className={`h-full ${color}`} style={{ width: `${p}%` }} /></div>
+      <span className="min-w-20 whitespace-nowrap font-serif text-[13px] tabular-nums text-muted">{filled}/{of} · {p}%</span>
     </div>
   );
 }
@@ -87,60 +92,61 @@ function Report({ detail }: { detail: RunDetail }) {
   const n = report.received;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span className="text-white">{n} of {report.expected || "?"} players collected</span>
-        <span className="text-gray-400">{detail.matched} matched to your board</span>
-        {detail.run.boardUpdatedAt && <span className="text-gray-400">PFF board updated {when(detail.run.boardUpdatedAt)}</span>}
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 font-serif text-[15px] tabular-nums">
+        <span className="font-semibold text-ink">{n} of {report.expected || "?"} players collected</span>
+        <span className="text-muted">{detail.matched} matched to your board</span>
+        {detail.run.boardUpdatedAt && <span className="text-muted">PFF board updated {when(detail.run.boardUpdatedAt)}</span>}
       </div>
 
       {n > 0 && report.noDeepAnalysis > n / 2 && (
-        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-300">
+        <div className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-grade-good">Warning</span>
           {report.noDeepAnalysis} of {n} players came back without a scouting report. That usually means the tab
           wasn&apos;t signed in to PFF+ — ranks and bios will still import, and existing PFF scouting text is only
           replaced for players who have some. Delete this run and collect again while signed in for the full reports.
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-[#2a3a4e] p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Scouting report</p>
-          <table className="w-full text-sm">
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+        <div className="border-t border-rule pt-3">
+          <h3 className={h3}>Scouting report</h3>
+          <table className="w-full border-collapse font-serif text-[15px]">
             <tbody>
               {([
                 ["Bottom Line", report.withBottomLine], ["Summary", report.withSummary], ["Pros", report.withPros],
                 ["Cons", report.withCons], ["Shades Of (comp)", report.withComp],
               ] as const).map(([label, filled]) => (
-                <tr key={label}><td className="py-0.5 pr-3 text-gray-300">{label}</td><td><FillBar filled={filled} of={n} /></td></tr>
+                <tr key={label}><td className="py-1 pr-3 text-ink">{label}</td><td className="py-1"><FillBar filled={filled} of={n} /></td></tr>
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="mt-2 font-serif text-sm italic text-muted">
             PFF writes full reports for the top of the board only, so these won&apos;t reach 100%.
           </p>
           {report.keys.length > 0 && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">Fields PFF sent ({report.keys.length})</summary>
-              <p className="mt-1 text-xs text-gray-500">{report.keys.map((k) => `${k.key} (${k.count})`).join(" · ")}</p>
+              <summary className={summaryCls}>Fields PFF sent ({report.keys.length})</summary>
+              <p className="mt-1 font-serif text-sm text-muted">{report.keys.map((k) => `${k.key} (${k.count})`).join(" · ")}</p>
             </details>
           )}
         </div>
 
-        <div className="rounded-lg border border-[#2a3a4e] p-4 space-y-2 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Matching</p>
-          <p className="text-gray-300">
+        <div className="space-y-2 border-t border-rule pt-3 font-serif text-[15px]">
+          <h3 className={h3}>Matching</h3>
+          <p className="text-ink">
             {detail.matched} of {n} PFF players match a {detail.run.draftYear} board player.
             {detail.toCreate > 0 && <> {detail.toCreate} more aren&apos;t in your {detail.run.draftYear} class yet and can be added to it on import.</>}
           </p>
           {detail.otherClass.length > 0 && (
-            <p className="text-yellow-300">
+            <p className="text-grade-good">
               Of those, these names already belong to a player in another class — each will get a separate {detail.run.draftYear} record
               (with a &quot;-{detail.run.draftYear}&quot; slug), the same as 2027 seeding:{" "}
               {detail.otherClass.map((o) => `${o.name} (${o.draftYear})`).join(", ")}
             </p>
           )}
           {detail.staleRanks > 0 && (
-            <p className="text-gray-400">
+            <p className="text-muted">
               {detail.staleRanks} board player{detail.staleRanks === 1 ? " has" : "s have"} an older PFF rank but{" "}
               {detail.staleRanks === 1 ? "isn't" : "aren't"} on PFF&apos;s current board.{" "}
               {detail.run.received >= detail.run.expected
@@ -149,14 +155,14 @@ function Report({ detail }: { detail: RunDetail }) {
             </p>
           )}
           {detail.ambiguous.length > 0 && (
-            <p className="text-yellow-300">
+            <p className="text-grade-good">
               Not matched because more than one PFF player fits: {detail.ambiguous.map((a) => `${a.name} (${a.candidates.join(" / ")})`).join("; ")}
             </p>
           )}
           {unmatched.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">{unmatched.length} PFF players not in your class</summary>
-              <ul className="mt-2 max-h-48 space-y-0.5 overflow-y-auto text-xs text-gray-400">
+              <summary className={summaryCls}>{unmatched.length} PFF players not in your class</summary>
+              <ul className="mt-2 max-h-48 space-y-0.5 overflow-y-auto text-sm text-muted">
                 {unmatched.map((p, i) => <li key={i}>#{p.rank} {p.name} — {p.position}, {p.college}</li>)}
               </ul>
             </details>
@@ -164,21 +170,21 @@ function Report({ detail }: { detail: RunDetail }) {
         </div>
       </div>
 
-      <p className="text-xs text-gray-500">
+      <p className="font-serif text-sm text-muted">
         Positions: {Object.entries(report.positions).sort((a, b) => b[1] - a[1]).map(([c, k]) => `${c} ${k}`).join(" · ")}
       </p>
 
       {done > 0 && (
-        <div className="rounded-lg border border-[#2a3a4e] p-4 text-sm space-y-2">
-          <div className="flex flex-wrap gap-x-6">
-            <span className="text-green-400">{counts.imported} imported</span>
-            {players.some((p) => p.how === "created") && <span className="text-orange-300">{players.filter((p) => p.how === "created").length} added to your board</span>}
-            <span className="text-yellow-400">{counts.unmatched} not added</span>
-            <span className="text-red-400">{counts.error} errors</span>
-            {counts.pending > 0 && <span className="text-gray-400">{counts.pending} not yet imported</span>}
+        <div className="space-y-2 border-t border-rule pt-3 font-serif text-[15px]">
+          <div className="flex flex-wrap gap-x-6 tabular-nums">
+            <span className="text-grade-great">{counts.imported} imported</span>
+            {players.some((p) => p.how === "created") && <span className="text-grade-elite">{players.filter((p) => p.how === "created").length} added to your board</span>}
+            <span className="text-grade-good">{counts.unmatched} not added</span>
+            <span className="text-accent">{counts.error} errors</span>
+            {counts.pending > 0 && <span className="text-muted">{counts.pending} not yet imported</span>}
           </div>
           {problems.some((p) => p.status === "error") && (
-            <ul className="max-h-48 space-y-0.5 overflow-y-auto text-xs text-red-300">
+            <ul className="max-h-48 space-y-0.5 overflow-y-auto text-sm text-accent">
               {problems.filter((p) => p.status === "error").map((p, i) => <li key={i}>· {p.name}: {p.note}</li>)}
             </ul>
           )}
@@ -186,22 +192,28 @@ function Report({ detail }: { detail: RunDetail }) {
       )}
 
       <details>
-        <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">All {n} players</summary>
-        <div className="mt-2 max-h-96 overflow-y-auto rounded-lg border border-[#2a3a4e]">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-[#1a2332] text-left text-gray-500">
-              <tr><th className="px-3 py-1.5">#</th><th className="px-3 py-1.5">PFF</th><th className="px-3 py-1.5">Your board</th><th className="px-3 py-1.5">Status</th></tr>
+        <summary className={summaryCls}>All {n} players</summary>
+        <div className="mt-2 max-h-96 overflow-y-auto border border-rule bg-paper-light">
+          <table className="w-full border-separate border-spacing-0 font-serif text-sm tabular-nums">
+            <thead className="sticky top-0 bg-paper-light text-left">
+              <tr>
+                <th scope="col" className="label-caps border-b-[1.5px] border-ink px-3 py-2 text-[11px] font-semibold text-muted">#</th>
+                <th scope="col" className="label-caps border-b-[1.5px] border-ink px-3 py-2 text-[11px] font-semibold text-muted">PFF</th>
+                <th scope="col" className="label-caps border-b-[1.5px] border-ink px-3 py-2 text-[11px] font-semibold text-muted">Your board</th>
+                <th scope="col" className="label-caps border-b-[1.5px] border-ink px-3 py-2 text-[11px] font-semibold text-muted">Status</th>
+              </tr>
             </thead>
-            <tbody className="divide-y divide-[#2a3a4e]">
+            <tbody className="[&_td]:border-b [&_td]:border-rule [&>tr:last-child_td]:border-b-0">
               {players.map((p, i) => (
-                <tr key={i}>
-                  <td className="px-3 py-1 text-gray-500">{p.rank}</td>
-                  <td className="px-3 py-1 text-gray-300">{p.name} <span className="text-gray-500">{p.position} · {p.college}</span></td>
-                  <td className="px-3 py-1 text-gray-300">
-                    {p.boardName ? <>{p.boardName} <span className="text-gray-500">by {HOW[p.how ?? ""] ?? p.how}</span></> : <span className="text-gray-500">—</span>}
+                <tr key={i} className="board-row">
+                  <td className="px-3 py-1.5 text-muted">{p.rank}</td>
+                  <td className="px-3 py-1.5 text-ink">{p.name} <span className="text-muted">{p.position} · {p.college}</span></td>
+                  <td className="px-3 py-1.5 text-ink">
+                    {p.boardName ? <>{p.boardName} <span className="text-muted">by {HOW[p.how ?? ""] ?? p.how}</span></> : <span className="text-muted">—</span>}
                   </td>
-                  <td className={`px-3 py-1 ${p.status === "imported" ? "text-green-400" : p.status === "error" ? "text-red-400" : "text-gray-500"}`}>
-                    {p.status ?? ""}{p.note ? ` · ${p.note}` : ""}
+                  <td className="px-3 py-1.5">
+                    <span className={`label-caps text-[11px] ${p.status === "imported" ? "text-grade-great" : p.status === "error" ? "text-accent" : "text-muted"}`}>{p.status ?? ""}</span>
+                    {p.note ? <span className="text-muted"> · {p.note}</span> : null}
                   </td>
                 </tr>
               ))}
@@ -280,19 +292,23 @@ export function PffBoardManager() {
   const importTotal = importing ? importing.imported + importing.unmatched + importing.error + importing.skipped + importing.pending : 0;
 
   return (
-    <div className="space-y-6">
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+    <div className="space-y-10">
+      {error && (
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>{error}
+        </div>
+      )}
 
       <Bookmarklet />
 
       {/* New run */}
-      <div className={`${card} space-y-3`}>
-        <p className="text-sm font-semibold text-white">Collect</p>
+      <section className={`${panel} space-y-4`}>
+        <h2 className={h2}>Collect</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="mb-1 block text-xs text-gray-400">Draft class</label>
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))}
-              className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none">
+            <label htmlFor="pff-board-year" className="label-caps mb-1.5 block text-[11px] text-muted">Draft class</label>
+            <select id="pff-board-year" value={year} onChange={(e) => setYear(Number(e.target.value))}
+              className="border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink focus:border-ink focus:outline-none">
               {[thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
@@ -300,54 +316,54 @@ export function PffBoardManager() {
         </div>
 
         {newCode && (
-          <div className="rounded-lg border border-orange-500/30 bg-orange-500/5 p-4 space-y-2">
+          <div className="space-y-3 border border-rule bg-paper-light p-4">
             <div className="flex flex-wrap items-center gap-3">
-              <code className="rounded-md bg-[#0d1320] px-3 py-1.5 text-lg font-bold tracking-widest text-white">{newCode.code}</code>
+              <code className="border border-ink bg-paper px-3 py-1.5 font-mono text-lg font-bold tracking-widest text-ink">{newCode.code}</code>
               <button className={btnGhost} onClick={async () => { await navigator.clipboard.writeText(newCode.code); setCodeCopied(true); setTimeout(() => setCodeCopied(false), 2000); }}>
                 {codeCopied ? "Copied" : "Copy code"}
               </button>
             </div>
-            <ol className="list-decimal space-y-0.5 pl-5 text-sm text-gray-300">
-              <li>Open <a href="https://www.pff.com/draft/big-board" target="_blank" rel="noreferrer" className="text-orange-400 hover:underline">pff.com/draft/big-board</a> in Chrome, signed in to your PFF+ account.</li>
+            <ol className="list-decimal space-y-0.5 pl-5 font-serif text-[15px] text-ink">
+              <li>Open <a href="https://www.pff.com/draft/big-board" target="_blank" rel="noreferrer" className={link}>pff.com/draft/big-board</a> in Chrome, signed in to your PFF+ account.</li>
               <li>Click the <b>PFF Big Board collector</b> bookmark, paste this code, and press Start.</li>
               <li>Keep that tab open and in front for about 5 minutes. Progress shows below.</li>
             </ol>
-            <p className="text-xs text-gray-500">The code works for 24 hours and is only shown now. If a run stops, click the bookmark again with the same code to resume.</p>
+            <p className="font-serif text-sm italic text-muted">The code works for 24 hours and is only shown now. If a run stops, click the bookmark again with the same code to resume.</p>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Runs */}
       {runs && runs.length > 0 && (
-        <div className={`${card} space-y-3`}>
-          <p className="text-sm font-semibold text-white">Runs</p>
-          <div className="divide-y divide-[#2a3a4e] rounded-lg border border-[#2a3a4e]">
+        <section className={`${panel} space-y-3`}>
+          <h2 className={h2}>Runs</h2>
+          <div className="divide-y divide-rule border-y border-rule">
             {runs.map((r) => (
-              <button key={r.id} onClick={() => { setSelected(r.id); setDetail(null); loadDetail(r.id); }}
-                className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-left text-sm ${selected === r.id ? "bg-orange-500/5" : "hover:bg-white/[0.03]"}`}>
-                <span className="text-white">{r.draftYear} class</span>
-                <span className="text-gray-400">{when(r.createdAt)}</span>
-                <span className={r.status === "imported" ? "text-green-400" : r.status === "collected" ? "text-orange-400" : r.expired ? "text-gray-500" : "text-blue-400"}>
+              <button key={r.id} aria-pressed={selected === r.id} onClick={() => { setSelected(r.id); setDetail(null); loadDetail(r.id); }}
+                className={`flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 text-left font-serif text-[15px] tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${selected === r.id ? "bg-paper-deep" : "hover:bg-paper-deep"}`}>
+                <span className="font-semibold text-ink">{r.draftYear} class</span>
+                <span className="text-muted">{when(r.createdAt)}</span>
+                <span className={`label-caps text-[11px] ${r.status === "imported" ? "text-grade-great" : r.status === "collected" ? "text-grade-good" : r.expired ? "text-muted" : "text-grade-elite"}`}>
                   {r.status === "collecting" ? (r.expired ? "expired" : "collecting") : r.status}
                 </span>
-                <span className="ml-auto text-gray-400">{r.received}/{r.expected || "?"} players</span>
+                <span className="ml-auto text-muted">{r.received}/{r.expected || "?"} players</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Selected run */}
       {run && (
-        <div className={`${card} space-y-4`}>
+        <section className={`${panel} space-y-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-white">{run.draftYear} run · {run.status}</p>
+            <h2 className={h2}>{run.draftYear} run · {run.status}</h2>
             <div className="flex flex-wrap items-center gap-3">
               {run.status !== "imported" && run.received > 0 && (
                 <>
                   {(detail?.toCreate ?? 0) > 0 && (
-                    <label className="flex items-center gap-2 text-sm text-gray-300">
-                      <input type="checkbox" checked={createMissing} onChange={(e) => setCreateMissing(e.target.checked)} disabled={!!importing} />
+                    <label className="flex items-center gap-2 font-serif text-[15px] text-ink">
+                      <input type="checkbox" className="h-4 w-4 accent-ink" checked={createMissing} onChange={(e) => setCreateMissing(e.target.checked)} disabled={!!importing} />
                       Add the {detail?.toCreate} new players to the {run.draftYear} class
                     </label>
                   )}
@@ -376,9 +392,9 @@ export function PffBoardManager() {
           {detail ? (
             detail.report.received > 0
               ? <Report detail={detail} />
-              : <p className="text-sm text-gray-400">{run.expired ? "This run expired before anything was collected." : "Nothing collected yet — waiting for the bookmark to start on pff.com."}</p>
-          ) : <p className="text-sm text-gray-500">Loading…</p>}
-        </div>
+              : <p className="font-serif text-[15px] italic text-muted">{run.expired ? "This run expired before anything was collected." : "Nothing collected yet — waiting for the bookmark to start on pff.com."}</p>
+          ) : <p className="font-serif text-[15px] italic text-muted">Loading…</p>}
+        </section>
       )}
     </div>
   );

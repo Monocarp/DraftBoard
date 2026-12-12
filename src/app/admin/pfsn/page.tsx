@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import { RankingImportPanel } from "../RankingImportPanel";
 import { fetchPFSNBoardPreview, finishPFSNBoardImport, importPFSNBoardStep } from "./actions";
 import { PFSNProfilesPanel } from "./PFSNProfilesPanel";
@@ -6,15 +7,17 @@ import { PFSNProfilesPanel } from "./PFSNProfilesPanel";
 // each profile step loads 6 profiles (1–4 MB each, 2 at a time, with retries).
 export const maxDuration = 300;
 
-export default function PFSNBoardPage() {
+export default async function PFSNBoardPage() {
+  await requireAdmin();
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">PFSN Big Board</h1>
-        <p className="text-sm text-gray-400 mt-1">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Import data</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">PFSN Big Board</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Pull Pro Football Network&apos;s big board and player profiles and import them as the PFSN source.
         </p>
-      </div>
+      </header>
 
       <RankingImportPanel
         label="PFSN"
@@ -31,7 +34,7 @@ export default function PFSNBoardPage() {
         finish={finishPFSNBoardImport}
       />
 
-      <div className="mt-6">
+      <div className="mt-10">
         <PFSNProfilesPanel />
       </div>
     </div>

@@ -1,9 +1,10 @@
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
 import { UploadManager } from "./UploadManager";
 
 export const metadata = { title: "Upload Data — Admin" };
 
 export default async function UploadPage() {
+  await requireAdmin();
   const supabase = await createSupabaseServer();
 
   // Pre-fetch existing source counts per data type for the overview
@@ -31,28 +32,29 @@ export default async function UploadPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Upload Data</h1>
-        <p className="mt-1 text-sm text-gray-400">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Import data</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Upload Data</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Import rankings, ADP, mocks, and other data from CSV or Excel files.
         </p>
-      </div>
+      </header>
 
       {/* Current data overview */}
-      <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-rule py-4 sm:grid-cols-3 lg:grid-cols-5">
         {[
-          { label: "Rankings", count: stats.rankings, color: "text-blue-400" },
-          { label: "Pos. Rankings", count: stats.positional_rankings, color: "text-purple-400" },
-          { label: "ADP", count: stats.adp, color: "text-green-400" },
-          { label: "Mocks", count: stats.mocks, color: "text-orange-400" },
-          { label: "Source Dates", count: stats.source_dates, color: "text-yellow-400" },
+          { label: "Rankings", count: stats.rankings },
+          { label: "Pos. Rankings", count: stats.positional_rankings },
+          { label: "ADP", count: stats.adp },
+          { label: "Mocks", count: stats.mocks },
+          { label: "Source Dates", count: stats.source_dates },
         ].map((s) => (
-          <div key={s.label} className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-4">
-            <div className={`text-2xl font-bold ${s.color}`}>{s.count.toLocaleString()}</div>
-            <div className="text-xs text-gray-500 mt-1">{s.label}</div>
+          <div key={s.label}>
+            <dt className="label-caps text-[11px] text-muted">{s.label}</dt>
+            <dd className="mt-1 font-serif text-[28px] leading-none tabular-nums text-ink">{s.count.toLocaleString()}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <UploadManager />
     </div>

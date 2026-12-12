@@ -9,28 +9,38 @@ import {
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
 
-const card = "rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5";
-const btn = "rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-40";
-const btnPrimary = `${btn} bg-orange-500 text-white hover:bg-orange-600`;
-const btnGhost = `${btn} border border-[#2a3a4e] text-gray-300 hover:text-white hover:bg-white/5`;
-const pill = "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap";
+const panel = "border-t border-ink pt-4";
+const h2 = "label-caps text-[13px] text-ink";
+const btn = "label-caps px-4 py-2.5 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50";
+const btnPrimary = `${btn} bg-ink text-paper hover:bg-accent disabled:hover:bg-ink`;
+const btnGhost = `${btn} border border-ink text-ink hover:bg-paper-deep disabled:hover:bg-transparent`;
+const chip = "label-caps inline-flex items-center whitespace-nowrap text-[11px]";
+const th = "label-caps py-2 pr-4 text-left text-[11px] font-semibold text-muted";
 
 const KIND_LABEL: Record<PreviewPlayer["kind"], { text: string; cls: string }> = {
-  pff_id: { text: "Linked", cls: "bg-green-500/15 text-green-400" },
-  exact: { text: "Exact name", cls: "bg-green-500/15 text-green-400" },
-  suffix: { text: "Name ± suffix", cls: "bg-yellow-500/15 text-yellow-400" },
-  fuzzy: { text: "Similar name", cls: "bg-orange-500/15 text-orange-400" },
+  pff_id: { text: "Linked", cls: "text-grade-great" },
+  exact: { text: "Exact name", cls: "text-grade-great" },
+  suffix: { text: "Name ± suffix", cls: "text-grade-good" },
+  fuzzy: { text: "Similar name", cls: "text-grade-below" },
 };
+
+function ErrorMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+      <span className="label-caps mr-2 text-[11px] text-accent">Error</span>{children}
+    </div>
+  );
+}
 
 function TaskGrid({ run }: { run: RunSummary }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {run.tasks.map((t) => {
-        const cls = t.status === "done" ? "bg-green-500/15 text-green-400"
-          : t.status === "failed" ? "bg-red-500/15 text-red-400"
-          : t.attempts > 0 ? "bg-yellow-500/15 text-yellow-400" : "bg-white/5 text-gray-500";
+        const cls = t.status === "done" ? "text-grade-great"
+          : t.status === "failed" ? "text-accent"
+          : t.attempts > 0 ? "text-grade-good" : "text-muted";
         const title = t.status === "done" ? `${t.rows} rows from PFF, ${t.matched} matched to the board` : t.error ?? "Not fetched yet";
-        return <span key={t.key} title={title} className={`${pill} ${cls}`}>{t.report} {t.season}</span>;
+        return <span key={t.key} title={title} className={`${chip} border border-current px-1.5 py-0.5 ${cls}`}>{t.report} {t.season}</span>;
       })}
     </div>
   );
@@ -38,10 +48,11 @@ function TaskGrid({ run }: { run: RunSummary }) {
 
 function ResultLine({ r }: { r: ApplyResult }) {
   return (
-    <p className="text-sm text-gray-300">
+    <p className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+      <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
       Updated {r.updated} players ({r.newlyLinked} newly linked to a PFF id) · {r.unmatched} board players not found on PFF
       {r.skippedNoTemplate ? ` · ${r.skippedNoTemplate} skipped (no position template)` : ""}
-      {r.errors.length ? <span className="text-red-400"> · {r.errors.length} errors: {r.errors.slice(0, 3).join("; ")}</span> : null}
+      {r.errors.length ? <span className="text-accent"> · {r.errors.length} errors: {r.errors.slice(0, 3).join("; ")}</span> : null}
     </p>
   );
 }
@@ -54,17 +65,18 @@ function PreviewPanel({ run, preview, busy, onReject }: {
   const list = show === "review" ? needsLook : preview.matched;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <span className="text-white">{preview.matched.length} of {preview.boardTotal} board players matched</span>
-        <span className="text-gray-400">{preview.matched.filter((m) => m.kind === "pff_id").length} already linked</span>
-        <span className="text-gray-400">{preview.matched.filter((m) => m.kind === "exact").length} exact name</span>
-        <span className="text-yellow-400">{needsLook.length} to check</span>
-        <span className="text-gray-400">{preview.unmatched.length} not found</span>
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 font-serif text-[15px] tabular-nums">
+        <span className="font-semibold text-ink">{preview.matched.length} of {preview.boardTotal} board players matched</span>
+        <span className="text-muted">{preview.matched.filter((m) => m.kind === "pff_id").length} already linked</span>
+        <span className="text-muted">{preview.matched.filter((m) => m.kind === "exact").length} exact name</span>
+        <span className="text-grade-good">{needsLook.length} to check</span>
+        <span className="text-muted">{preview.unmatched.length} not found</span>
       </div>
 
       {(preview.failedTasks.length > 0 || preview.conflicts.length > 0 || preview.noTemplate.length > 0 || preview.ambiguous.length > 0) && (
-        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm space-y-1 text-yellow-300">
+        <div className="space-y-1 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <p className="label-caps text-[11px] text-grade-good">Warning</p>
           {preview.failedTasks.length > 0 && (
             <p>{preview.failedTasks.length} report{preview.failedTasks.length === 1 ? "" : "s"} could not be fetched, so the metrics from {preview.failedTasks.length === 1 ? "it" : "them"} will be missing: {preview.failedTasks.join(" · ")}</p>
           )}
@@ -78,46 +90,60 @@ function PreviewPanel({ run, preview, busy, onReject }: {
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-0.5">
         {(["review", "all", "unmatched"] as const).map((s) => (
-          <button key={s} onClick={() => setShow(s)} className={show === s ? `${btn} bg-white/10 text-white` : btnGhost}>
+          <button
+            key={s}
+            onClick={() => setShow(s)}
+            aria-pressed={show === s}
+            className={`label-caps px-2.5 py-2 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${show === s ? "bg-ink text-paper" : "text-ink hover:bg-paper-deep"}`}
+          >
             {s === "review" ? `To check (${needsLook.length})` : s === "all" ? `All matches (${preview.matched.length})` : `Not found (${preview.unmatched.length})`}
           </button>
         ))}
       </div>
 
       {show === "unmatched" ? (
-        <div className="rounded-lg border border-[#2a3a4e] p-4 text-sm">
-          <p className="mb-2 text-xs text-gray-500">
+        <div className="space-y-3 font-serif text-[15px]">
+          <p className="max-w-3xl text-sm italic text-muted">
             Board players with no PFF college row this class, usually a name spelled differently or a player PFF lists under another position.
             Rename the player on the board (or fix the name in PFF&apos;s spelling) and sync again.
           </p>
-          <div className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-1 border-t border-rule pt-3 sm:grid-cols-2 lg:grid-cols-3">
             {preview.unmatched.map((u) => (
-              <span key={u.playerId} className="text-gray-300">{u.name} <span className="text-gray-500">{u.position} · {u.college}</span></span>
+              <span key={u.playerId} className="text-ink">{u.name} <span className="label-caps text-[11px] text-muted">{u.position} · {u.college}</span></span>
             ))}
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#2a3a4e]">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse font-serif text-[15px] tabular-nums">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wider text-gray-500">
-                <th className="px-3 py-2">Board player</th><th className="px-3 py-2">PFF player</th><th className="px-3 py-2">Match</th><th className="px-3 py-2" />
+              <tr className="border-b-[1.5px] border-ink">
+                <th scope="col" className={th}>Board player</th>
+                <th scope="col" className={th}>PFF player</th>
+                <th scope="col" className={th}>Match</th>
+                <th scope="col" className={th}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
               {list.length === 0 && (
-                <tr><td colSpan={4} className="px-3 py-4 text-gray-500">{show === "review" ? "Every match is an exact name or an existing link." : "No matches."}</td></tr>
+                <tr><td colSpan={4} className="py-4 italic text-muted">{show === "review" ? "Every match is an exact name or an existing link." : "No matches."}</td></tr>
               )}
               {list.map((m) => (
-                <tr key={m.playerId} className="border-t border-[#2a3a4e]">
-                  <td className="px-3 py-1.5 text-white">{m.name} <span className="text-gray-500">{m.position} · {m.college}</span></td>
-                  <td className="px-3 py-1.5 text-gray-300">{m.pffName} <span className="text-gray-500">{m.pffPosition} · {m.pffTeam} · #{m.pffId}</span></td>
-                  <td className="px-3 py-1.5"><span className={`${pill} ${KIND_LABEL[m.kind].cls}`}>{KIND_LABEL[m.kind].text}</span></td>
-                  <td className="px-3 py-1.5 text-right">
+                <tr key={m.playerId} className="board-row border-b border-rule">
+                  <td className="py-2 pr-4">
+                    <span className="font-semibold text-ink">{m.name}</span>{" "}
+                    <span className="label-caps whitespace-nowrap text-[11px] text-muted">{m.position} · {m.college}</span>
+                  </td>
+                  <td className="py-2 pr-4">
+                    <span className="text-ink">{m.pffName}</span>{" "}
+                    <span className="label-caps whitespace-nowrap text-[11px] text-muted">{m.pffPosition} · {m.pffTeam} · #{m.pffId}</span>
+                  </td>
+                  <td className="py-2 pr-4"><span className={`${chip} ${KIND_LABEL[m.kind].cls}`}>{KIND_LABEL[m.kind].text}</span></td>
+                  <td className="py-2 text-right">
                     {run.status === "ready" && (
-                      <button disabled={busy} onClick={() => onReject(m.playerId, m.name)} className="text-xs text-gray-400 hover:text-red-400 disabled:opacity-40">
+                      <button disabled={busy} onClick={() => onReject(m.playerId, m.name)} className="label-caps whitespace-nowrap px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50">
                         Not this player
                       </button>
                     )}
@@ -213,33 +239,34 @@ export function PffSyncManager() {
   const failed = active?.tasks.filter((t) => t.status === "failed").length ?? 0;
 
   return (
-    <div className="space-y-6">
-      {loadError && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{loadError}</div>}
+    <div className="space-y-10">
+      {loadError && <ErrorMessage>{loadError}</ErrorMessage>}
 
-      <div className={`${card} flex flex-wrap items-center gap-3`}>
+      <section className={`${panel} flex flex-wrap items-center gap-3`}>
         <select
           value={draftYear}
           onChange={(e) => setDraftYear(Number(e.target.value))}
           disabled={busy || fetching}
-          className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+          aria-label="Draft class"
+          className="border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value={2027}>2027 class (2026 season latest)</option>
           <option value={2026}>2026 class (2025 season latest)</option>
         </select>
         <button className={btnPrimary} disabled={busy || fetching} onClick={start}>Start sync</button>
-        <p className="text-xs text-gray-500">
+        <p className="font-serif text-sm italic text-muted">
           About 29 PFF reports, three at a time — expect 10–15 minutes. Nothing changes on the site until you apply.
         </p>
-      </div>
+      </section>
 
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
       {active && (
-        <div className={`${card} space-y-4`}>
+        <section className={`${panel} space-y-5`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-white">{active.draftYear} class sync · started {when(active.createdAt)}</p>
-              <p className="text-xs text-gray-400">
+              <h2 className={h2}>{active.draftYear} class sync · started {when(active.createdAt)}</h2>
+              <p aria-live="polite" className="mt-1 font-serif text-sm italic text-muted">
                 {active.status === "fetching" && `Fetching reports: ${done} of ${total}${failed ? `, ${failed} failed` : ""}`}
                 {active.status === "ready" && `All reports fetched${failed ? ` (${failed} failed)` : ""} — check the matches, then apply`}
                 {active.status === "applied" && `Applied ${when(active.appliedAt)}`}
@@ -276,9 +303,13 @@ export function PffSyncManager() {
           </div>
 
           <TaskGrid run={active} />
-          {fetching && log.length > 0 && <div className="text-xs text-gray-500 space-y-0.5">{log.map((l, i) => <p key={i}>{l}</p>)}</div>}
+          {fetching && log.length > 0 && (
+            <div className="space-y-0.5 border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">
+              {log.map((l, i) => <p key={i}>{l}</p>)}
+            </div>
+          )}
           {active.status === "applied" && active.result && <ResultLine r={active.result} />}
-          {active.status === "ready" && !preview && !error && <p className="text-sm text-gray-500">Loading matches…</p>}
+          {active.status === "ready" && !preview && !error && <p className="font-serif text-[15px] italic text-muted">Loading matches…</p>}
           {preview && (
             <PreviewPanel
               run={active}
@@ -290,27 +321,35 @@ export function PffSyncManager() {
               })}
             />
           )}
-        </div>
+        </section>
       )}
 
       {runs && runs.length > 0 && (
-        <div className={card}>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Recent syncs</p>
-          <table className="w-full text-sm">
+        <section className={panel}>
+          <h2 className={`${h2} mb-2`}>Recent syncs</h2>
+          <table className="w-full border-collapse font-serif text-[15px] tabular-nums">
             <tbody>
               {runs.map((r) => (
-                <tr key={r.id} className="border-t border-[#2a3a4e] first:border-0">
-                  <td className="py-1.5 text-gray-300">{when(r.createdAt)}</td>
-                  <td className="py-1.5 text-gray-400">{r.draftYear} class</td>
-                  <td className="py-1.5 text-gray-400">{r.status}{r.result ? ` · ${r.result.updated} updated` : ""}</td>
-                  <td className="py-1.5 text-right">
-                    {active?.id !== r.id && <button className="text-xs text-orange-400 hover:text-orange-300" disabled={fetching} onClick={() => openRun(r)}>Open</button>}
+                <tr key={r.id} className="board-row border-t border-rule first:border-t-0">
+                  <td className="py-2 pr-4 text-ink">{when(r.createdAt)}</td>
+                  <td className="py-2 pr-4 text-muted">{r.draftYear} class</td>
+                  <td className="py-2 pr-4 text-muted">{r.status}{r.result ? ` · ${r.result.updated} updated` : ""}</td>
+                  <td className="py-2 text-right">
+                    {active?.id !== r.id && (
+                      <button
+                        className="label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                        disabled={fetching}
+                        onClick={() => openRun(r)}
+                      >
+                        Open
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       )}
     </div>
   );

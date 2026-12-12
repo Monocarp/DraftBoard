@@ -1,6 +1,8 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import { PlayerEditorForm } from "../PlayerEditorForm";
 
-export default function NewPlayerPage() {
+export default async function NewPlayerPage() {
+  await requireAdmin();
   return (
     <PlayerEditorForm
       player={{

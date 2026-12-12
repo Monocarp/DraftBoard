@@ -76,10 +76,10 @@ export function PFSNProfilesPanel() {
   const failedTargets = totals ? targets.filter((x) => totals.failed.some((f) => f.playerId === x.playerId)) : [];
 
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-4">
+    <section className="space-y-4 border-t border-ink pt-4">
       <div>
-        <h2 className="text-lg font-semibold text-white">Player profiles: scouting reports, trait grades, rounds and comps</h2>
-        <p className="text-xs text-gray-500 mt-1">
+        <h2 className="label-caps text-[13px] text-ink">Player profiles: scouting reports, trait grades, rounds and comps</h2>
+        <p className="mt-1 max-w-3xl font-serif text-sm italic text-muted">
           Reads the PFN draft profile of every player on your board who is on PFN&apos;s big board and saves, under
           PFSN: the written scouting report and the trait grades as PFSN commentary, the projected round, and the NFL
           comparison. Only some players have a written report, trait grades or a comparison; every profile has a
@@ -92,7 +92,7 @@ export function PFSNProfilesPanel() {
         <button
           onClick={handleFind}
           disabled={loading || running}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Reading PFN's board…" : "1. Find PFN profiles"}
         </button>
@@ -100,17 +100,17 @@ export function PFSNProfilesPanel() {
           <button
             onClick={() => run(targets)}
             disabled={loading}
-            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+            className="label-caps border border-ink bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink"
           >
             2. Import {targets.length} profiles into {found?.draftYear}
           </button>
         )}
         {running && (
           <>
-            <span className="text-sm text-gray-300">Importing… {progress.done} of {progress.total}</span>
+            <span aria-live="polite" className="font-serif text-[15px] italic text-ink tabular-nums">Importing… {progress.done} of {progress.total}</span>
             <button
               onClick={() => { stop.current = true; }}
-              className="rounded-lg border border-[#2a3a4e] px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3a4e] transition-colors"
+              className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep"
             >
               Stop
             </button>
@@ -119,47 +119,53 @@ export function PFSNProfilesPanel() {
         {!running && failedTargets.length > 0 && (
           <button
             onClick={() => run(failedTargets)}
-            className="rounded-lg border border-yellow-500/40 px-4 py-2 text-sm text-yellow-300 hover:bg-yellow-500/10 transition-colors"
+            className="label-caps border border-grade-good px-4 py-2.5 text-[13px] text-grade-good transition-colors hover:bg-paper-deep"
           >
             Retry {failedTargets.length} failed
           </button>
         )}
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+      {error && (
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+          {error}
+        </div>
+      )}
 
       {found && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {found.summary && (
-            <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-3 text-xs text-gray-400 font-mono">{found.summary}</div>
+            <div className="border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">{found.summary}</div>
           )}
           {found.problems.length > 0 && (
-            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-xs text-yellow-300 space-y-1">
+            <div className="space-y-1 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className="label-caps text-[11px] text-grade-good">Warning</p>
               {found.problems.map((p) => <p key={p}>{p}</p>)}
             </div>
           )}
 
           {totals && (
-            <div className={`rounded-xl border p-4 space-y-2 text-sm ${totals.failed.length || totals.errors.length ? "border-yellow-500/30 bg-yellow-500/10" : "border-green-500/30 bg-green-500/10"}`}>
-              <p className="font-semibold text-white">
+            <div aria-live="polite" className="space-y-2 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className={`label-caps text-[11px] ${totals.failed.length || totals.errors.length ? "text-grade-good" : "text-grade-great"}`}>
                 {running ? "Importing…" : totals.stopped ? "Stopped" : "Import complete"}
               </p>
-              <p className="text-green-400">
+              <p className="text-grade-great tabular-nums">
                 ✓ {totals.loaded} profiles read · {totals.reports} scouting reports · {totals.traits} trait grades ·{" "}
                 {totals.rounds} projected rounds · {totals.comps} comps
               </p>
               {totals.failed.length > 0 && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-yellow-300">{totals.failed.length} profiles didn&apos;t load (nothing changed for them)</summary>
-                  <ul className="mt-2 space-y-0.5 text-gray-400 max-h-40 overflow-y-auto">
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-grade-good hover:underline">{totals.failed.length} profiles didn&apos;t load (nothing changed for them)</summary>
+                  <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto text-muted">
                     {totals.failed.map((f) => <li key={f.playerId}>· {f.name}: {f.error}</li>)}
                   </ul>
                 </details>
               )}
               {totals.errors.length > 0 && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-red-400">{totals.errors.length} errors</summary>
-                  <ul className="mt-2 space-y-0.5 text-gray-400 max-h-40 overflow-y-auto">
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-accent hover:underline">{totals.errors.length} errors</summary>
+                  <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto text-muted">
                     {totals.errors.map((e, i) => <li key={i}>· {e}</li>)}
                   </ul>
                 </details>
@@ -168,6 +174,6 @@ export function PFSNProfilesPanel() {
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

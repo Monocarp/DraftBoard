@@ -65,11 +65,14 @@ export function WFRankingsPanel({ draftYear }: { draftYear: number }) {
   const items = preview?.items ?? [];
   const stale = preview && previewYear !== draftYear;
 
+  const th = "label-caps sticky top-0 z-10 border-b-[1.5px] border-ink bg-paper pb-2 pt-1 pr-3 text-left text-[11px] font-semibold text-muted";
+  const td = "border-b border-rule py-1.5 pr-3";
+
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-4">
+    <section className="space-y-4 border-t border-ink pt-4">
       <div>
-        <h2 className="text-lg font-semibold text-white">Rankings: Big Board and position pages</h2>
-        <p className="text-xs text-gray-500 mt-1">
+        <h2 className="label-caps text-[13px] text-ink">Rankings: Big Board and position pages</h2>
+        <p className="mt-1 max-w-3xl font-serif text-sm italic text-muted">
           Reads WF&apos;s {draftYear} Big Board (overall top 100) and every position page. Saves the Big Board rank as
           WF&apos;s overall rank, the rank on the page for each player&apos;s board position as WF&apos;s position rank,
           height, weight and projected round as WF bio data, and the dated notes as &ldquo;Big Board&rdquo; and
@@ -82,7 +85,7 @@ export function WFRankingsPanel({ draftYear }: { draftYear: number }) {
         <button
           onClick={handleFetch}
           disabled={loading || importing}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Fetching rankings…" : `1. Fetch ${draftYear} WF rankings`}
         </button>
@@ -90,41 +93,47 @@ export function WFRankingsPanel({ draftYear }: { draftYear: number }) {
           <button
             onClick={handleImport}
             disabled={importing || loading}
-            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+            className="label-caps border border-ink bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink"
           >
             {importing ? `Importing… ${done} of ${items.length}` : `2. Import ${items.length} players`}
           </button>
         )}
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
-      {stale && <p className="text-xs text-yellow-400">These rankings are for {previewYear}. Fetch again for {draftYear}.</p>}
+      {error && (
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+          {error}
+        </div>
+      )}
+      {stale && <p className="font-serif text-sm italic text-grade-good">These rankings are for {previewYear}. Fetch again for {draftYear}.</p>}
 
       {preview && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {preview.summary && (
-            <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-3 text-xs text-gray-400 font-mono">{preview.summary}</div>
+            <div className="border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">{preview.summary}</div>
           )}
           {preview.problems.length > 0 && (
-            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-xs text-yellow-300 space-y-1">
+            <div className="space-y-1 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className="label-caps text-[11px] text-grade-good">Warning</p>
               {preview.problems.map((p) => <p key={p}>{p}</p>)}
-              <p className="text-yellow-500">Some pages didn&apos;t load, so the import won&apos;t remove WF ranks from players missing from this fetch.</p>
+              <p className="italic text-muted">Some pages didn&apos;t load, so the import won&apos;t remove WF ranks from players missing from this fetch.</p>
             </div>
           )}
 
           {result && (
-            <div className={`rounded-xl border p-4 space-y-2 text-sm ${result.errors.length ? "border-yellow-500/30 bg-yellow-500/10" : "border-green-500/30 bg-green-500/10"}`}>
-              <p className="font-semibold text-white">Import complete</p>
-              <p className="text-green-400">✓ {result.written} players updated</p>
-              <p className="text-gray-400">
+            <div aria-live="polite" className="space-y-2 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className={`label-caps text-[11px] ${result.errors.length ? "text-grade-good" : "text-grade-great"}`}>Import complete</p>
+              <p className="font-semibold text-grade-great tabular-nums">✓ {result.written} players updated</p>
+              <p className="text-muted">
                 {result.cleared == null
                   ? "Old WF ranks were left as they are (not every page loaded, or a batch failed)."
                   : `${result.cleared} players WF no longer ranks lost their old WF ranks.`}
               </p>
               {result.errors.length > 0 && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-red-400">{result.errors.length} errors</summary>
-                  <ul className="mt-2 space-y-0.5 text-gray-400 max-h-40 overflow-y-auto">
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-accent hover:underline">{result.errors.length} errors</summary>
+                  <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto text-muted">
                     {result.errors.map((e, i) => <li key={i}>· {e}</li>)}
                   </ul>
                 </details>
@@ -133,50 +142,61 @@ export function WFRankingsPanel({ draftYear }: { draftYear: number }) {
           )}
 
           {items.length > 0 && (
-            <details className="rounded-xl border border-[#2a3a4e]">
-              <summary className="cursor-pointer px-4 py-2 text-sm text-gray-300">
+            <details className="border-t border-rule pt-2">
+              <summary className="cursor-pointer py-1 font-serif text-[15px] text-ink hover:text-accent">
                 {items.length} players to import
-                <span className="text-gray-500">
+                <span className="text-muted">
                   {" · "}{items.filter((i) => i.overallRank != null).length} on the Big Board
                   {" · "}{items.filter((i) => i.matchKind !== "exact" && i.matchKind !== "correction").length} matched by a similar name
                 </span>
               </summary>
-              <div className="max-h-[480px] overflow-y-auto divide-y divide-[#2a3a4e] text-xs">
-                <div className="grid grid-cols-[1fr_60px_90px_1fr_60px_80px] gap-2 px-4 py-2 bg-[#0d1320] text-gray-500 uppercase tracking-wide sticky top-0">
-                  <span>Player</span><span>Board</span><span>Pos. rank</span><span>WF pages</span><span>Round</span><span>Ht / Wt</span>
-                </div>
-                {items.map((it) => (
-                  <div key={it.playerId} className="grid grid-cols-[1fr_60px_90px_1fr_60px_80px] gap-2 px-4 py-1.5 items-center">
-                    <span className="text-white truncate">
-                      {it.name}
-                      {it.wfName && <span className="text-gray-500"> (WF: {it.wfName})</span>}
-                    </span>
-                    <span className="text-gray-300">{it.overallRank ?? "—"}</span>
-                    <span className={it.positionalRank == null ? "text-yellow-500" : "text-gray-300"}>
-                      {it.positionalRank == null ? "none at his position" : `${it.positionalPage} ${it.positionalRank}`}
-                    </span>
-                    <span className="text-gray-500 truncate">{it.pages || "Big Board only"}</span>
-                    <span className="text-gray-400">{it.projectedRound || "—"}</span>
-                    <span className="text-gray-500">{[it.height, it.weight].filter(Boolean).join(" / ") || "—"}</span>
-                  </div>
-                ))}
+              <div className="mt-2 max-h-[480px] overflow-auto">
+                <table className="w-full min-w-[640px] border-separate border-spacing-0 font-serif text-sm tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col" className={th}>Player</th>
+                      <th scope="col" className={`${th} w-[60px]`}>Board</th>
+                      <th scope="col" className={`${th} w-[110px]`}>Pos. rank</th>
+                      <th scope="col" className={th}>WF pages</th>
+                      <th scope="col" className={`${th} w-[60px]`}>Round</th>
+                      <th scope="col" className={`${th} w-[90px]`}>Ht / Wt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="[&>tr:last-child>td]:border-b-[1.5px] [&>tr:last-child>td]:border-ink">
+                    {items.map((it) => (
+                      <tr key={it.playerId} className="board-row">
+                        <td className={td}>
+                          <span className="font-semibold text-ink">{it.name}</span>
+                          {it.wfName && <span className="text-muted"> (WF: {it.wfName})</span>}
+                        </td>
+                        <td className={`${td} text-ink`}>{it.overallRank ?? <span className="text-muted">—</span>}</td>
+                        <td className={`${td} ${it.positionalRank == null ? "italic text-grade-good" : "text-ink"}`}>
+                          {it.positionalRank == null ? "none at his position" : `${it.positionalPage} ${it.positionalRank}`}
+                        </td>
+                        <td className={`${td} text-muted`}>{it.pages || "Big Board only"}</td>
+                        <td className={`${td} text-ink`}>{it.projectedRound || <span className="text-muted">—</span>}</td>
+                        <td className={`${td} whitespace-nowrap text-muted`}>{[it.height, it.weight].filter(Boolean).join(" / ") || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </details>
           )}
 
           {preview.unmatched.length > 0 && (
-            <details className="rounded-xl border border-[#2a3a4e]">
-              <summary className="cursor-pointer px-4 py-2 text-sm text-yellow-400">
+            <details className="border-t border-rule pt-2">
+              <summary className="cursor-pointer py-1 font-serif text-[15px] text-grade-good hover:underline">
                 {preview.unmatched.length} WF players not matched to your board (not imported)
               </summary>
-              <ul className="max-h-[360px] overflow-y-auto divide-y divide-[#2a3a4e] text-xs">
+              <ul className="mt-2 max-h-[360px] divide-y divide-rule overflow-y-auto border-y border-rule font-serif text-sm">
                 {preview.unmatched.map((u, i) => (
-                  <li key={`${u.name}-${u.school}-${i}`} className="px-4 py-1.5 text-gray-400">
-                    <span className="text-white">{u.name}</span>, {u.school} · {u.positions}
+                  <li key={`${u.name}-${u.school}-${i}`} className="py-1.5 text-muted">
+                    <span className="font-semibold text-ink">{u.name}</span>, {u.school} · {u.positions}
                     {u.boardRank != null && <> · Big Board {u.boardRank}</>}
                     {u.projectedRound && <> · round {u.projectedRound}</>}
-                    {u.otherClass && <span className="text-blue-300"> · in your {u.otherClass} class</span>}
-                    {u.reason !== "Not on your board." && <span className="text-gray-500"> · {u.reason}</span>}
+                    {u.otherClass && <span className="text-grade-elite"> · in your {u.otherClass} class</span>}
+                    {u.reason !== "Not on your board." && <span className="italic"> · {u.reason}</span>}
                   </li>
                 ))}
               </ul>
@@ -184,6 +204,6 @@ export function WFRankingsPanel({ draftYear }: { draftYear: number }) {
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

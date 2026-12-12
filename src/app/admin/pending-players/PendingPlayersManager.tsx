@@ -85,30 +85,33 @@ function PendingRow({
   }
 
   return (
-    <div className="border border-[#2a3a4e] rounded-xl overflow-hidden">
+    <div className="border-b border-rule">
       {/* Header row */}
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-[#111827]">
+      <div className="flex flex-wrap items-center gap-3 py-3">
         <div className="flex-1 min-w-0">
-          <span className="font-medium text-white">{entry.variant_name}</span>
-          {entry.position && <span className="ml-2 text-xs text-gray-400">{entry.position}</span>}
-          {entry.college && <span className="ml-1 text-xs text-gray-500">· {entry.college}</span>}
+          <span className="font-serif text-base font-semibold text-ink">{entry.variant_name}</span>
+          {entry.position && <span className="label-caps ml-2 text-[11px] text-ink">{entry.position}</span>}
+          {entry.college && <span className="label-caps ml-1 text-[11px] text-muted">· {entry.college}</span>}
           {entry.source && (
-            <span className="ml-2 inline-flex items-center rounded-full bg-[#1a2332] border border-[#2a3a4e] px-2 py-0.5 text-xs text-gray-500">
+            <span className="label-caps ml-2 inline-flex items-center border border-rule px-1.5 py-0.5 text-[11px] text-grade-elite">
               {entry.source}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="text-xs text-blue-400 hover:text-blue-300"
+            aria-expanded={expanded}
+            className="label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep"
           >
             {expanded ? "▲ collapse" : "▼ resolve"}
           </button>
           <button
+            type="button"
             onClick={handleSkip}
             disabled={isPending}
-            className="text-xs text-gray-500 hover:text-red-400 disabled:opacity-40"
+            className="label-caps px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             skip
           </button>
@@ -117,19 +120,20 @@ function PendingRow({
 
       {/* Expanded resolution panel */}
       {expanded && (
-        <div className="px-4 py-4 bg-[#0d1320] space-y-4 border-t border-[#2a3a4e]">
+        <div className="mb-3 space-y-4 bg-paper-deep px-4 py-4">
           {error && (
-            <p className="text-xs text-red-400">{error}</p>
+            <p role="alert" className="font-serif text-sm text-accent">{error}</p>
           )}
 
           {/* Map to existing */}
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Map to existing player</p>
+            <p className="label-caps mb-2 text-[11px] text-muted">Map to existing player</p>
             <div className="flex gap-2 flex-wrap">
               <select
                 value={selectedId}
                 onChange={(e) => setSelectedId(e.target.value)}
-                className="flex-1 min-w-0 rounded-lg border border-[#2a3a4e] bg-[#111827] px-3 py-1.5 text-sm text-white focus:border-orange-500 focus:outline-none"
+                aria-label="Existing player"
+                className="flex-1 min-w-0 border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint focus:border-ink focus:outline-none"
               >
                 <option value="">— Top 10 closest matches —</option>
                 {suggestions.map((p) => (
@@ -139,9 +143,10 @@ function PendingRow({
                 ))}
               </select>
               <button
+                type="button"
                 onClick={handleMap}
                 disabled={!selectedId || isPending}
-                className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 transition-colors whitespace-nowrap"
+                className="label-caps whitespace-nowrap bg-ink px-4 py-2 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-ink"
               >
                 {isPending ? "Saving…" : "Map → name_corrections"}
               </button>
@@ -149,14 +154,15 @@ function PendingRow({
           </div>
 
           {/* Create new */}
-          <div className="flex items-center justify-between pt-2 border-t border-[#2a3a4e]">
-            <p className="text-xs text-gray-500">
-              Not in the DB? Create a new player row for <span className="text-white">{entry.variant_name}</span>.
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3">
+            <p className="font-serif text-sm italic text-muted">
+              Not in the DB? Create a new player row for <span className="font-semibold not-italic text-ink">{entry.variant_name}</span>.
             </p>
             <button
+              type="button"
               onClick={handleCreate}
               disabled={isPending}
-              className="rounded-lg bg-orange-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-40 transition-colors whitespace-nowrap ml-4"
+              className="label-caps whitespace-nowrap border border-ink px-4 py-2 text-[13px] text-ink transition-colors hover:bg-paper-light disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isPending ? "Creating…" : "Create new player"}
             </button>
@@ -197,8 +203,8 @@ export function PendingPlayersManager({
 
   if (pending.length === 0) {
     return (
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-12 text-center">
-        <p className="text-gray-400">No pending players — all uploads resolved cleanly.</p>
+      <div className="border-y border-rule py-12 text-center">
+        <p className="font-serif text-lg italic text-muted">No pending players — all uploads resolved cleanly.</p>
       </div>
     );
   }
@@ -208,13 +214,14 @@ export function PendingPlayersManager({
       {/* Bulk actions */}
       {sources.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-gray-500">Skip all from source:</span>
+          <span className="label-caps text-[11px] text-muted">Skip all from source:</span>
           {sources.map((s) => (
             <button
               key={s}
+              type="button"
               onClick={() => handleSkipSource(s)}
               disabled={isPending}
-              className="text-xs rounded-full border border-[#2a3a4e] px-3 py-1 text-gray-400 hover:text-red-400 hover:border-red-500/30 disabled:opacity-40 transition-colors"
+              className="label-caps border border-rule px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               {s} ({pending.filter((p) => p.source === s).length})
             </button>
@@ -223,7 +230,7 @@ export function PendingPlayersManager({
       )}
 
       {/* Rows */}
-      <div className="space-y-2">
+      <div className="border-t-[1.5px] border-ink [&>div:last-child]:border-b-[1.5px] [&>div:last-child]:border-b-ink">
         {pending.map((entry) => (
           <PendingRow
             key={entry.id}

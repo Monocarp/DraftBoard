@@ -1,17 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader, Archivo_Narrow } from "next/font/google";
+import { Newsreader, Archivo_Narrow } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
 import { getLatestUpdateDate } from "@/lib/data";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { getActiveDraftYear, setActiveDraftYear } from "@/lib/draft-year";
-
-// Inter stays for the admin area, which keeps its old look for now.
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
 
 // Site type: Newsreader (serif, for text and numbers) and Archivo Narrow (labels).
 const newsreader = Newsreader({
@@ -70,7 +64,7 @@ export default async function RootLayout({
 
   return (
     // Font variables go on <html> so the theme's font names (defined on :root) can use them.
-    <html lang="en" className={`${inter.variable} ${newsreader.variable} ${archivoNarrow.variable}`}>
+    <html lang="en" className={`${newsreader.variable} ${archivoNarrow.variable}`}>
       <body className="antialiased bg-paper text-ink">
         <Navigation userEmail={user?.email ?? null} isAdmin={isAdmin} hasRecentUpdate={hasRecentUpdate} activeDraftYear={activeDraftYear} setActiveDraftYear={setActiveDraftYear} />
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10">

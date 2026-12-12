@@ -1,15 +1,18 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import { CleanupManager } from "./CleanupManager";
 import { SchoolAuditTab } from "./SchoolAuditTab";
 
-export default function CleanupPage() {
+export default async function CleanupPage() {
+  await requireAdmin();
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Player Cleanup</h1>
-        <p className="text-sm text-gray-400 mt-1">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Data quality</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Player Cleanup</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Audit and fix player data quality issues.
         </p>
-      </div>
+      </header>
 
       <CleanupTabs />
     </div>

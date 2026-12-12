@@ -1,21 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, isAdminUser } from "@/lib/supabase-server";
 import { AdminSidebar } from "./AdminSidebar";
 
 function createServiceClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
-}
-
-/** The admin area keeps the site's original dark look (see .admin-dark in globals.css). */
-function AdminDark({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="admin-dark">
-      <div className="admin-dark-backdrop" aria-hidden="true" />
-      {children}
-    </div>
   );
 }
 
@@ -27,10 +17,11 @@ export default async function AdminLayout({
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // If not authenticated, render children bare (login page).
-  // Middleware already handles redirects for protected routes.
-  if (!user) {
-    return <AdminDark>{children}</AdminDark>;
+  // Anyone but the admin gets the page bare, without the sidebar or its counts.
+  // The only admin page they can reach is the sign-in page: src/proxy.ts and each
+  // page's requireAdmin() send them away from the rest.
+  if (!isAdminUser(user)) {
+    return <>{children}</>;
   }
 
   // Pending players count for nav badge (best-effort — ignore if table doesn't exist yet)
@@ -76,7 +67,6 @@ export default async function AdminLayout({
   // sidebar doesn't eat into page width. Negative margins rather than a transform,
   // so position: fixed dialogs inside admin pages still anchor to the viewport.
   return (
-    <AdminDark>
     <div className="xl:flex xl:gap-8 xl:mx-[calc(50%_-_min(50vw_-_1.5rem,48rem))]">
       <AdminSidebar
         email={user.email ?? ""}
@@ -89,6 +79,5 @@ export default async function AdminLayout({
       />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
-    </AdminDark>
   );
 }

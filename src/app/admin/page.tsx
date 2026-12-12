@@ -1,3 +1,5 @@
+import { requireAdmin } from "@/lib/supabase-server";
+import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { AdminPlayerList } from "./AdminPlayerList";
 
@@ -13,6 +15,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ year?: string }>;
 }) {
+  await requireAdmin();
   const { year } = await searchParams;
   const draftYear = year === "2027" ? 2027 : 2026;
 
@@ -48,31 +51,31 @@ export default async function AdminPage({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Player Management</h1>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Players &amp; boards</p>
+          <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Player Management</h1>
+          <p className="mt-1 font-serif text-base italic text-muted">
             {playerList.length} players · {playerList.filter((p) => p.hasProfile).length} with profiles
           </p>
         </div>
-        <a
+        <Link
           href="/admin/player/new"
-          className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 transition-colors"
+          className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent"
         >
           + New Player
-        </a>
-      </div>
+        </Link>
+      </header>
 
       {/* Draft year tabs */}
-      <div className="flex gap-1 rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-1 w-fit mb-5">
+      <div role="group" aria-label="Draft class" className="mb-5 flex gap-0.5">
         {[2026, 2027].map((y) => (
           <a
             key={y}
             href={`/admin?year=${y}`}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              draftYear === y
-                ? "bg-orange-500/20 text-orange-400"
-                : "text-gray-400 hover:text-white"
+            aria-current={draftYear === y ? "page" : undefined}
+            className={`label-caps px-3 py-2 text-[13px] transition-colors ${
+              draftYear === y ? "bg-ink text-paper" : "text-muted hover:bg-paper-deep hover:text-ink"
             }`}
           >
             {y}

@@ -13,7 +13,7 @@ export function CleanupTabs() {
   return (
     <div>
       {/* Tab bar */}
-      <div className="flex gap-1 mb-6 border-b border-[#2a3a4e]">
+      <div role="group" aria-label="Cleanup tools" className="mb-6 flex flex-wrap gap-x-7 border-b border-rule">
         {(
           [
             { id: "incomplete", label: "Incomplete Players" },
@@ -23,11 +23,13 @@ export function CleanupTabs() {
         ).map((t) => (
           <button
             key={t.id}
+            type="button"
+            aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`-mb-px border-b-2 py-2.5 font-serif text-base transition-colors ${
               tab === t.id
-                ? "border-orange-500 text-white"
-                : "border-transparent text-gray-400 hover:text-white"
+                ? "border-ink font-semibold text-ink"
+                : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {t.label}

@@ -21,6 +21,23 @@ function toSlug(name: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+// ─── Shared classes ─────────────────────────────────────────────────────────
+
+const primaryButton =
+  "label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink";
+
+const secondaryButton =
+  "label-caps shrink-0 border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50";
+
+const statusBox = "border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink";
+
+const labelClass = "label-caps mb-1.5 block text-[11px] text-muted";
+
+const inputClass =
+  "w-full border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none";
+
+const th = "label-caps pb-2.5 pr-4 text-left text-[11px] font-semibold text-muted";
+
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function CorrectionsManager({
@@ -191,23 +208,25 @@ export function CorrectionsManager({
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Stats + actions bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-gray-400">
-          <span className="text-white font-medium">{corrections.length}</span> corrections
+        <div className="font-serif text-[15px] text-muted">
+          <span className="font-semibold tabular-nums text-ink">{corrections.length}</span> corrections
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => { setShowImport(!showImport); setShowAdd(false); }}
-            className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:border-white/20 transition-colors"
+            aria-expanded={showImport}
+            className={`label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep ${showImport ? "bg-paper-deep" : ""}`}
           >
-            📄 Import CSV
+            Import CSV
           </button>
           <button
             onClick={() => { setShowAdd(!showAdd); setShowImport(false); }}
-            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 transition-colors"
+            aria-expanded={showAdd}
+            className={primaryButton}
           >
             + Add Correction
           </button>
@@ -215,81 +234,84 @@ export function CorrectionsManager({
       </div>
 
       {/* Audit & Merge panel */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-        <div className="flex items-center justify-between mb-1">
+      <section className="border-t border-ink pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-medium text-white">Database Audit</h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="label-caps text-[13px] text-ink">Database Audit</h2>
+            <p className="mt-1 font-serif text-sm italic text-muted">
               Scan for duplicate players created before corrections were added, and merge their data.
             </p>
           </div>
           <button
             onClick={handleAudit}
             disabled={auditing}
-            className="rounded-lg border border-[#2a3a4e] px-4 py-2 text-sm text-gray-300 hover:text-white hover:border-white/20 disabled:opacity-50 transition-colors"
+            className={secondaryButton}
           >
             {auditing ? "Scanning..." : "Run Audit"}
           </button>
         </div>
 
         {auditResult && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3" aria-live="polite">
             {auditResult.skipped.length > 0 && (
-              <div className="rounded-lg border border-[#2a3a4e] bg-[#141e2e] px-4 py-3">
-                <p className="text-sm text-gray-300 font-medium">
-                  Not merged: {auditResult.skipped.length} correction{auditResult.skipped.length > 1 ? "s" : ""} name a different real player
+              <div className={statusBox}>
+                <p>
+                  <span className="label-caps mr-2 text-[11px] text-muted">Not merged</span>
+                  {auditResult.skipped.length} correction{auditResult.skipped.length > 1 ? "s" : ""} name a different real player
                 </p>
                 <div className="mt-2 space-y-1">
                   {auditResult.skipped.map((s, i) => (
-                    <p key={i} className="text-xs text-gray-400">
-                      <span className="font-mono text-gray-300">{s.variantName}</span> ({s.variantInfo}) →{" "}
-                      <span className="font-mono text-gray-300">{s.canonicalName}</span> ({s.canonicalInfo}): {s.reason}
+                    <p key={i} className="text-sm text-muted">
+                      <span className="font-mono text-[12.5px] text-ink">{s.variantName}</span> ({s.variantInfo}) →{" "}
+                      <span className="font-mono text-[12.5px] text-ink">{s.canonicalName}</span> ({s.canonicalInfo}): {s.reason}
                     </p>
                   ))}
                 </div>
               </div>
             )}
             {auditResult.duplicates.length === 0 ? (
-              <div className="rounded-lg bg-green-500/10 border border-green-500/20 px-4 py-3 text-sm text-green-400">
-                ✓ No duplicates to merge.
+              <div className={statusBox}>
+                <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
+                No duplicates to merge.
               </div>
             ) : (
               <>
-                <div className="rounded-lg bg-yellow-500/10 border border-yellow-500/20 px-4 py-3">
-                  <p className="text-sm text-yellow-400 font-medium">
+                <div className={statusBox}>
+                  <p>
+                    <span className="label-caps mr-2 text-[11px] text-grade-good">Needs review</span>
                     Found {auditResult.duplicates.length} duplicate{auditResult.duplicates.length > 1 ? "s" : ""} — {auditResult.totalRowsToMove} data row{auditResult.totalRowsToMove !== 1 ? "s" : ""} to move
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                <ul className="border-y border-rule divide-y divide-rule">
                   {auditResult.duplicates.map((dup, i) => (
-                    <div key={i} className="rounded-lg border border-[#2a3a4e] bg-[#141e2e] p-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className="text-red-400 font-mono">{dup.variantName}</span>
-                        <span className="text-xs text-gray-500">{dup.variantInfo}</span>
-                        <span className="text-gray-600">→</span>
-                        <span className="text-green-400 font-mono">{dup.canonicalName}</span>
-                        <span className="text-xs text-gray-500">{dup.canonicalInfo}</span>
+                    <li key={i} className="py-2.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-serif text-[15px]">
+                        <span className="font-mono text-[13px] text-accent">{dup.variantName}</span>
+                        <span className="text-sm text-muted">{dup.variantInfo}</span>
+                        <span className="text-muted" aria-hidden="true">→</span>
+                        <span className="font-mono text-[13px] text-grade-great">{dup.canonicalName}</span>
+                        <span className="text-sm text-muted">{dup.canonicalInfo}</span>
                       </div>
                       {dup.details.length > 0 ? (
                         <div className="mt-1.5 flex flex-wrap gap-2">
                           {dup.details.map((d) => (
-                            <span key={d.table} className="rounded bg-[#0d1320] px-2 py-0.5 text-xs text-gray-400">
-                              {d.table}: <span className="text-white">{d.count}</span>
+                            <span key={d.table} className="border border-rule px-1.5 py-0.5 font-mono text-[12px] text-muted">
+                              {d.table}: <span className="tabular-nums text-ink">{d.count}</span>
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1 text-xs text-gray-600">No data rows (empty duplicate — will be deleted)</p>
+                        <p className="mt-1 font-serif text-sm italic text-muted">No data rows (empty duplicate — will be deleted)</p>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
 
                 <button
                   onClick={handleMerge}
                   disabled={merging}
-                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+                  className={primaryButton}
                 >
                   {merging ? "Merging..." : `Merge All (${auditResult.duplicates.length} duplicate${auditResult.duplicates.length > 1 ? "s" : ""})`}
                 </button>
@@ -299,33 +321,32 @@ export function CorrectionsManager({
         )}
 
         {mergeResult && (
-          <div className="mt-4">
-            <div className={`rounded-lg px-4 py-3 text-sm ${
-              mergeResult.errors.length > 0
-                ? "bg-yellow-500/10 border border-yellow-500/20 text-yellow-400"
-                : "bg-green-500/10 border border-green-500/20 text-green-400"
-            }`}>
-              <p className="font-medium">
-                ✓ Merged {mergeResult.merged} duplicate{mergeResult.merged !== 1 ? "s" : ""} — moved {mergeResult.moved} data row{mergeResult.moved !== 1 ? "s" : ""}, deleted {mergeResult.deleted} player record{mergeResult.deleted !== 1 ? "s" : ""}
+          <div className="mt-4" aria-live="polite">
+            <div className={statusBox}>
+              <p>
+                <span className={`label-caps mr-2 text-[11px] ${mergeResult.errors.length > 0 ? "text-grade-good" : "text-grade-great"}`}>
+                  {mergeResult.errors.length > 0 ? "Warning" : "Done"}
+                </span>
+                Merged {mergeResult.merged} duplicate{mergeResult.merged !== 1 ? "s" : ""} — moved {mergeResult.moved} data row{mergeResult.moved !== 1 ? "s" : ""}, deleted {mergeResult.deleted} player record{mergeResult.deleted !== 1 ? "s" : ""}
               </p>
               {mergeResult.errors.length > 0 && (
                 <div className="mt-2 space-y-1">
                   {mergeResult.errors.map((e, i) => (
-                    <p key={i} className="text-xs text-red-400">• {e}</p>
+                    <p key={i} className="text-sm text-accent">• {e}</p>
                   ))}
                 </div>
               )}
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Import CSV panel */}
       {showImport && (
-        <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-          <h3 className="text-sm font-medium text-white mb-2">Import Corrections from CSV</h3>
-          <p className="text-xs text-gray-500 mb-3">
-            Upload a CSV with <code className="text-gray-400">Incorrect</code> and <code className="text-gray-400">Correct</code> columns.
+        <section className="border-t border-ink pt-4">
+          <h2 className="label-caps text-[13px] text-ink">Import Corrections from CSV</h2>
+          <p className="mt-1 mb-3 font-serif text-sm italic text-muted">
+            Upload a CSV with <code className="font-mono text-[12.5px] not-italic text-ink">Incorrect</code> and <code className="font-mono text-[12.5px] not-italic text-ink">Correct</code> columns.
             The &ldquo;Correct&rdquo; name will be converted to a slug for matching.
           </p>
 
@@ -342,60 +363,63 @@ export function CorrectionsManager({
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={importing}
-            className="rounded-lg border border-dashed border-[#2a3a4e] px-4 py-2 text-sm text-gray-400 hover:border-orange-500/50 hover:text-orange-400 transition-colors"
+            className="border border-dashed border-ink/40 bg-paper-light px-6 py-3 font-serif text-[15px] text-muted transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
           >
             {importing ? "Importing..." : "Choose File"}
           </button>
 
           {importResult && (
-            <div className="mt-3 rounded-lg bg-[#0a0f1a] p-3 text-xs">
-              <span className="text-green-400">{importResult.inserted} added</span>
+            <div className={`mt-3 ${statusBox}`} aria-live="polite">
+              <span className="text-grade-great">{importResult.inserted} added</span>
               {importResult.skipped > 0 && (
-                <span className="text-gray-500 ml-3">{importResult.skipped} already existed</span>
+                <span className="ml-3 text-muted">{importResult.skipped} already existed</span>
               )}
               {importResult.errors.length > 0 && (
-                <div className="mt-2 text-red-400">
+                <div className="mt-2 text-sm text-accent">
                   {importResult.errors.map((e, i) => <div key={i}>{e}</div>)}
                 </div>
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* Add single correction panel */}
       {showAdd && (
-        <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-          <h3 className="text-sm font-medium text-white mb-3">Add Name Correction</h3>
+        <section className="border-t border-ink pt-4">
+          <h2 className="label-caps mb-3 text-[13px] text-ink">Add Name Correction</h2>
 
           {addError && (
-            <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <div role="alert" className={`mb-3 ${statusBox}`}>
+              <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
               {addError}
             </div>
           )}
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs text-gray-400 mb-1">Variant Name (the &ldquo;wrong&rdquo; name that appears in uploads)</label>
+              <label htmlFor="correction-variant-name" className={labelClass}>Variant Name (the &ldquo;wrong&rdquo; name that appears in uploads)</label>
               <input
+                id="correction-variant-name"
                 type="text"
                 value={variantName}
                 onChange={(e) => setVariantName(e.target.value)}
                 placeholder='e.g. "Cam Ward" or "JaKobi Lane"'
-                className="w-full max-w-md rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                className={`max-w-md ${inputClass}`}
               />
             </div>
 
             <div className="relative">
-              <label className="block text-xs text-gray-400 mb-1">Maps to player</label>
+              <label htmlFor="correction-player-search" className={labelClass}>Maps to player</label>
               {selectedPlayer ? (
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-green-500/10 border border-green-500/20 px-3 py-2 text-sm text-green-400">
-                    ✓ {selectedPlayer.name} <span className="text-gray-500">({selectedPlayer.slug})</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] font-semibold text-grade-great">
+                    ✓ {selectedPlayer.name} <span className="font-mono text-[12.5px] font-normal text-muted">({selectedPlayer.slug})</span>
                   </span>
                   <button
                     onClick={() => { setSelectedPlayer(null); setPlayerQuery(""); }}
-                    className="text-gray-500 hover:text-red-400 text-sm"
+                    aria-label="Clear selected player"
+                    className="px-1.5 py-1 font-serif text-sm text-muted transition-colors hover:text-accent"
                   >
                     ✕
                   </button>
@@ -403,14 +427,15 @@ export function CorrectionsManager({
               ) : (
                 <>
                   <input
+                    id="correction-player-search"
                     type="text"
                     value={playerQuery}
                     onChange={(e) => handlePlayerSearch(e.target.value)}
                     placeholder="Search for the correct player..."
-                    className="w-full max-w-md rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={`max-w-md ${inputClass}`}
                   />
                   {playerResults.length > 0 && (
-                    <div className="absolute z-10 mt-1 w-full max-w-md rounded-lg border border-[#2a3a4e] bg-[#0d1320] shadow-xl max-h-48 overflow-y-auto">
+                    <div className="absolute z-10 mt-1 max-h-48 w-full max-w-md overflow-y-auto border border-ink bg-paper-light">
                       {playerResults.map((p) => (
                         <button
                           key={p.slug}
@@ -419,10 +444,10 @@ export function CorrectionsManager({
                             setPlayerResults([]);
                             setPlayerQuery(p.name);
                           }}
-                          className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-[#1a2535] transition-colors flex items-center justify-between"
+                          className="flex w-full items-center justify-between px-3 py-2 text-left font-serif text-[15px] text-ink transition-colors hover:bg-paper-deep"
                         >
                           <span>{p.name}</span>
-                          <span className="text-xs text-gray-600">{p.position}</span>
+                          <span className="label-caps text-[11px] text-muted">{p.position}</span>
                         </button>
                       ))}
                     </div>
@@ -434,97 +459,100 @@ export function CorrectionsManager({
             <button
               onClick={handleAdd}
               disabled={adding}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+              className={primaryButton}
             >
               {adding ? "Adding..." : "Add Correction"}
             </button>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Search */}
+      {/* Search + corrections list */}
       <div>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search corrections..."
-          className="w-full max-w-sm rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
-        />
-      </div>
+        <label className="mb-4 block w-full max-w-sm">
+          <span className="sr-only">Search corrections</span>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search corrections..."
+            className="w-full border-0 border-b border-ink bg-transparent px-0.5 py-2 font-serif text-base italic text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+          />
+        </label>
 
-      {/* Corrections list */}
-      <div className="rounded-xl border border-[#2a3a4e] overflow-hidden">
-        <table className="min-w-full text-sm">
-          <thead>
-            <tr className="bg-[#0d1320] border-b border-[#2a3a4e]">
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Variant Name</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">→</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Canonical Player</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Slug</th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-400 w-20"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-gray-600">
-                  {search ? "No corrections match your search." : "No corrections yet. Add one or import from CSV."}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse font-serif tabular-nums">
+            <thead>
+              <tr className="border-b-[1.5px] border-ink">
+                <th scope="col" className={th}>Variant Name</th>
+                <th scope="col" className={th}>→</th>
+                <th scope="col" className={th}>Canonical Player</th>
+                <th scope="col" className={th}>Slug</th>
+                <th scope="col" className={`${th} w-20 text-right`}><span className="sr-only">Actions</span></th>
               </tr>
-            ) : (
-              filtered.map((c) => (
-                <tr key={c.id} className="border-b border-[#2a3a4e]/50 hover:bg-[#0d1320]/50">
-                  <td className="px-4 py-2.5 text-gray-300 font-mono text-xs">{c.variant_name}</td>
-                  <td className="px-4 py-2.5 text-gray-600">→</td>
-                  <td className="px-4 py-2.5 text-white">{c.canonical_name ?? c.canonical_slug}</td>
-                  <td className="px-4 py-2.5 text-gray-600 font-mono text-xs">{c.canonical_slug}</td>
-                  <td className="px-4 py-2.5 text-right">
-                    {deleteId === c.id ? (
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => handleDelete(c.id)}
-                          className="text-xs text-red-400 hover:text-red-300 font-medium"
-                        >
-                          Delete
-                        </button>
-                        <button
-                          onClick={() => setDeleteId(null)}
-                          className="text-xs text-gray-500 hover:text-gray-400"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setDeleteId(c.id)}
-                        className="text-gray-600 hover:text-red-400 transition-colors"
-                      >
-                        ×
-                      </button>
-                    )}
+            </thead>
+            <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
+              {filtered.length === 0 ? (
+                <tr className="border-b border-rule">
+                  <td colSpan={5} className="py-8 text-center font-serif text-[15px] italic text-muted">
+                    {search ? "No corrections match your search." : "No corrections yet. Add one or import from CSV."}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                filtered.map((c) => (
+                  <tr key={c.id} className="board-row border-b border-rule">
+                    <td className="py-2 pr-4 font-mono text-[12.5px] text-ink">{c.variant_name}</td>
+                    <td className="py-2 pr-4 text-[15px] text-muted">→</td>
+                    <td className="py-2 pr-4 text-[15px] font-semibold text-ink">{c.canonical_name ?? c.canonical_slug}</td>
+                    <td className="py-2 pr-4 font-mono text-[12.5px] text-muted">{c.canonical_slug}</td>
+                    <td className="py-2 text-right">
+                      {deleteId === c.id ? (
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleDelete(c.id)}
+                            className="label-caps bg-accent px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:bg-ink"
+                          >
+                            Delete
+                          </button>
+                          <button
+                            onClick={() => setDeleteId(null)}
+                            className="label-caps px-2 py-1.5 text-[11px] text-muted transition-colors hover:text-ink"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setDeleteId(c.id)}
+                          aria-label={`Delete correction for ${c.variant_name}`}
+                          className="px-1.5 font-serif text-lg leading-none text-muted transition-colors hover:text-accent"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Info box */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-        <h3 className="text-sm font-medium text-white mb-2">How Name Normalization Works</h3>
-        <div className="text-xs text-gray-500 space-y-1.5">
+      <section className="border-t border-ink pt-4">
+        <h2 className="label-caps mb-2 text-[13px] text-ink">How Name Normalization Works</h2>
+        <div className="space-y-1.5 font-serif text-[15px] text-muted">
           <p>During upload, player names are automatically normalized before matching:</p>
-          <ol className="list-decimal list-inside space-y-1 ml-2">
-            <li><strong className="text-gray-400">Periods removed</strong> — &ldquo;Jr.&rdquo; → &ldquo;Jr&rdquo;, &ldquo;T.J.&rdquo; → &ldquo;TJ&rdquo;, &ldquo;K.C.&rdquo; → &ldquo;KC&rdquo;</li>
-            <li><strong className="text-gray-400">Corrections table</strong> — Exact variant → canonical player match</li>
-            <li><strong className="text-gray-400">Exact slug match</strong> — Name converted to slug, matched against DB</li>
-            <li><strong className="text-gray-400">Compact matching</strong> — Strips apostrophes/hyphens for comparison, so &ldquo;JaKobi&rdquo; matches &ldquo;Ja&apos;Kobi&rdquo;</li>
-            <li><strong className="text-gray-400">Auto-create</strong> — If still no match, a new player record is created</li>
+          <ol className="ml-2 list-inside list-decimal space-y-1">
+            <li><strong className="font-semibold text-ink">Periods removed</strong> — &ldquo;Jr.&rdquo; → &ldquo;Jr&rdquo;, &ldquo;T.J.&rdquo; → &ldquo;TJ&rdquo;, &ldquo;K.C.&rdquo; → &ldquo;KC&rdquo;</li>
+            <li><strong className="font-semibold text-ink">Corrections table</strong> — Exact variant → canonical player match</li>
+            <li><strong className="font-semibold text-ink">Exact slug match</strong> — Name converted to slug, matched against DB</li>
+            <li><strong className="font-semibold text-ink">Compact matching</strong> — Strips apostrophes/hyphens for comparison, so &ldquo;JaKobi&rdquo; matches &ldquo;Ja&apos;Kobi&rdquo;</li>
+            <li><strong className="font-semibold text-ink">Auto-create</strong> — If still no match, a new player record is created</li>
           </ol>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

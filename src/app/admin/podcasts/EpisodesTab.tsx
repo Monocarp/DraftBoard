@@ -15,15 +15,25 @@ const PODCAST_FILTERS = [
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+const btnPrimary =
+  "label-caps border border-ink bg-ink px-4 py-2 text-[13px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink";
+const btnSecondary =
+  "label-caps border border-ink px-4 py-2 text-[13px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const btnPrimarySm =
+  "label-caps border border-ink bg-ink px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink";
+const btnSecondarySm =
+  "label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const messageBox = "border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink";
+
 function StatusBadge({ ep }: { ep: EpisodeListItem }) {
-  const base = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
-  if (ep.error) return <span className={`${base} bg-red-500/15 text-red-400`}>Needs attention</span>;
+  const base = "label-caps inline-flex items-center whitespace-nowrap border border-current px-1.5 py-0.5 text-[11px] tabular-nums";
+  if (ep.error) return <span className={`${base} text-accent`}>Needs attention</span>;
   switch (ep.status) {
-    case null: return <span className={`${base} bg-yellow-500/15 text-yellow-400`}>New</span>;
-    case "transcribing": return <span className={`${base} bg-blue-500/15 text-blue-400`}>Transcribing {ep.chunksTotal ? `${ep.chunksDone}/${ep.chunksTotal}` : ""}</span>;
-    case "extracting": return <span className={`${base} bg-blue-500/15 text-blue-400`}>Extracting {ep.playersTotal ? `${ep.playersDone}/${ep.playersTotal}` : ""}</span>;
-    case "review": return <span className={`${base} bg-orange-500/15 text-orange-400`}>Ready for review</span>;
-    case "published": return <span className={`${base} bg-green-500/15 text-green-400`}>Published</span>;
+    case null: return <span className={`${base} text-ink`}>New</span>;
+    case "transcribing": return <span className={`${base} text-grade-elite`}>Transcribing {ep.chunksTotal ? `${ep.chunksDone}/${ep.chunksTotal}` : ""}</span>;
+    case "extracting": return <span className={`${base} text-grade-elite`}>Extracting {ep.playersTotal ? `${ep.playersDone}/${ep.playersTotal}` : ""}</span>;
+    case "review": return <span className={`${base} text-grade-good`}>Ready for review</span>;
+    case "published": return <span className={`${base} text-grade-great`}>Published</span>;
   }
 }
 
@@ -98,6 +108,8 @@ export function EpisodesTab({ onGoToReview }: { onGoToReview: () => void }) {
 
   const shown = (episodes ?? []).filter((e) => filter === "all" || e.podcastSlug === filter);
   const busy = runningGuid !== null;
+  const runFailed = !!(runError || step?.error);
+  const pct = step ? progressPct(step) : 0;
 
   return (
     <div className="space-y-6">
@@ -105,39 +117,48 @@ export function EpisodesTab({ onGoToReview }: { onGoToReview: () => void }) {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+          aria-label="Podcast"
+          className="border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink focus:border-ink focus:outline-none"
         >
           {PODCAST_FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
         </select>
         <button
+          type="button"
           onClick={load}
           disabled={loading || busy}
-          className="rounded-lg border border-[#2a3a4e] px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-50"
+          className={btnSecondary}
         >
           {loading ? "Loading feeds…" : "Refresh feeds"}
         </button>
       </div>
 
       {loadError && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{loadError}</div>
+        <div role="alert" className={messageBox}>
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+          {loadError}
+        </div>
       )}
       {feedErrors.map((e) => (
-        <div key={e} className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-2 text-xs text-yellow-400">Feed unavailable — {e}</div>
+        <div key={e} className={messageBox}>
+          <span className="label-caps mr-2 text-[11px] text-grade-good">Feed unavailable</span>
+          {e}
+        </div>
       ))}
 
       {/* Processing panel */}
       {(busy || step || runError) && (
-        <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-3">
+        <section aria-live="polite" className="space-y-3 border-t border-ink pt-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-wide text-gray-500">{busy ? "Processing" : "Last run"}</p>
-              <p className="text-sm font-semibold text-white truncate">{runTitle}</p>
+              <h2 className={`label-caps text-[13px] ${busy ? "text-accent" : "text-ink"}`}>{busy ? "Processing" : "Last run"}</h2>
+              <p className="mt-0.5 truncate font-serif text-lg font-semibold text-ink">{runTitle}</p>
             </div>
             {busy && (
               <button
+                type="button"
                 onClick={() => { stopRef.current = true; setStopping(true); }}
                 disabled={stopping}
-                className="shrink-0 rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-60"
+                className={`shrink-0 ${btnSecondarySm}`}
               >
                 {stopping ? "Stopping after this step…" : "Stop"}
               </button>
@@ -145,106 +166,108 @@ export function EpisodesTab({ onGoToReview }: { onGoToReview: () => void }) {
           </div>
 
           {step && (
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#0d1320]">
-              <div className="h-full bg-orange-500 transition-all" style={{ width: `${progressPct(step)}%` }} />
+            <div className="h-1.5 w-full overflow-hidden bg-rule">
+              <div
+                className={`h-full transition-all ${runFailed ? "bg-accent" : pct >= 100 ? "bg-grade-great" : "bg-ink"}`}
+                style={{ width: `${pct}%` }}
+              />
             </div>
           )}
 
-          <ul className="space-y-0.5 font-mono text-xs text-gray-400">
-            {log.map((line, i) => <li key={i}>· {line}</li>)}
-            {busy && <li className="text-gray-600">· working…</li>}
-          </ul>
+          {(log.length > 0 || busy) && (
+            <ul className="space-y-0.5 border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">
+              {log.map((line, i) => <li key={i}>· {line}</li>)}
+              {busy && <li className="text-muted">· working…</li>}
+            </ul>
+          )}
 
-          {(runError || step?.error) && (
-            <p className="text-sm text-red-400">{runError ?? step?.error} — progress so far is saved; use Resume to continue.</p>
+          {runFailed && (
+            <p role="alert" className="font-serif text-[15px] text-accent">{runError ?? step?.error} — progress so far is saved; use Resume to continue.</p>
           )}
 
           {step?.summary && !busy && (
-            <div className="space-y-2 border-t border-[#2a3a4e] pt-3">
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <span className="text-green-400">{step.summary.matched} ready for review</span>
-                <span className="text-yellow-400">{step.summary.unmatched} unmatched</span>
-                <span className="text-gray-400">{step.summary.tooShort} too brief to keep</span>
-                {step.summary.keptReviewed > 0 && <span className="text-gray-400">{step.summary.keptReviewed} already reviewed (kept)</span>}
-                {step.summary.failed > 0 && <span className="text-red-400">{step.summary.failed} failed</span>}
-                <span className="text-gray-500">AI cost ${step.summary.costUsd.toFixed(3)} + transcription</span>
+            <div className="space-y-2 border-t border-rule pt-3">
+              <div className="flex flex-wrap gap-x-6 gap-y-1 font-serif text-[15px] tabular-nums">
+                <span className="text-grade-great">{step.summary.matched} ready for review</span>
+                <span className="text-grade-good">{step.summary.unmatched} unmatched</span>
+                <span className="text-muted">{step.summary.tooShort} too brief to keep</span>
+                {step.summary.keptReviewed > 0 && <span className="text-muted">{step.summary.keptReviewed} already reviewed (kept)</span>}
+                {step.summary.failed > 0 && <span className="text-accent">{step.summary.failed} failed</span>}
+                <span className="text-muted">AI cost ${step.summary.costUsd.toFixed(3)} + transcription</span>
               </div>
               {step.summary.failures.length > 0 && (
-                <ul className="text-xs text-red-400/80 space-y-0.5">{step.summary.failures.map((f) => <li key={f}>· {f}</li>)}</ul>
+                <ul className="space-y-0.5 font-serif text-sm text-accent">{step.summary.failures.map((f) => <li key={f}>· {f}</li>)}</ul>
               )}
               {step.summary.matched > 0 && (
-                <button onClick={onGoToReview} className="rounded-lg bg-orange-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-orange-600">
+                <button type="button" onClick={onGoToReview} className={btnPrimary}>
                   Go to review →
                 </button>
               )}
               {step.summary.unmatched > 0 && (
-                <p className="text-xs text-gray-500">Unmatched names are in the Reconcile Unmatched tab.</p>
+                <p className="font-serif text-sm italic text-muted">Unmatched names are in the Reconcile Unmatched tab.</p>
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {/* Episode list */}
       {episodes && (
-        <div className="rounded-xl border border-[#2a3a4e] overflow-hidden divide-y divide-[#2a3a4e]">
-          {shown.length === 0 && <p className="px-4 py-6 text-sm text-gray-500">No episodes.</p>}
+        <div className="divide-y divide-rule border-y border-ink">
+          {shown.length === 0 && <p className="px-3 py-6 font-serif italic text-muted">No episodes.</p>}
           {shown.map((ep) => {
             const inProgress = ep.status === "transcribing" || ep.status === "extracting";
             return (
-              <div key={ep.guid} className={`px-4 py-3 ${runningGuid === ep.guid ? "bg-orange-500/5" : "hover:bg-white/[0.02]"}`}>
+              <div key={ep.guid} className={`px-3 py-3 ${runningGuid === ep.guid ? "bg-paper-deep" : "board-row"}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-white">{ep.title}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="font-serif text-[15px] font-semibold leading-snug text-ink">{ep.title}</p>
+                    <p className="font-serif text-sm tabular-nums text-muted">
                       {ep.date} · {ep.podcastName}{ep.duration ? ` · ${ep.duration}` : ""}{!ep.inFeed ? " · no longer in recent feed" : ""}
                     </p>
                   </div>
                   <StatusBadge ep={ep} />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {ep.status === null && (
-                      <button disabled={busy} onClick={() => run(ep)}
-                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40">
+                      <button type="button" disabled={busy} onClick={() => run(ep)} className={btnPrimarySm}>
                         Process
                       </button>
                     )}
                     {inProgress && (
-                      <button disabled={busy} onClick={() => run(ep)}
-                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40">
+                      <button type="button" disabled={busy} onClick={() => run(ep)} className={btnPrimarySm}>
                         Resume
                       </button>
                     )}
                     {ep.status === "review" && (
-                      <button disabled={busy} onClick={onGoToReview}
-                        className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-600 disabled:opacity-40">
+                      <button type="button" disabled={busy} onClick={onGoToReview} className={btnPrimarySm}>
                         Review
                       </button>
                     )}
                     {ep.id && (ep.status === "review" || ep.status === "published" || ep.status === "extracting") && (
-                      <button disabled={busy}
+                      <button type="button" disabled={busy}
                         onClick={() => confirmThen(
                           "Re-process runs player extraction again (spends API credits). Pending extracts for this " +
                           "episode are replaced; approved and published ones are kept. If no transcript is saved " +
                           "(episodes published before the move to admin), the audio is transcribed again first.",
                           () => run(ep, reprocessEpisode),
                         )}
-                        className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">
+                        className={btnSecondarySm}>
                         Re-process
                       </button>
                     )}
                     {ep.id && ep.status === "transcribing" && ep.error && (
-                      <button disabled={busy}
+                      <button type="button" disabled={busy}
                         onClick={() => confirmThen(
                           "Discard transcription progress and download the audio again?",
                           () => run(ep, restartTranscription),
                         )}
-                        className="rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">
+                        className={btnSecondarySm}>
                         Restart transcription
                       </button>
                     )}
                   </div>
                 </div>
-                {ep.error && runningGuid !== ep.guid && <p className="mt-1.5 text-xs text-red-400/90">{ep.error}</p>}
+                {ep.error && runningGuid !== ep.guid && <p className="mt-1.5 font-serif text-sm text-accent">{ep.error}</p>}
               </div>
             );
           })}

@@ -6,6 +6,21 @@ import { getReconcileData, reconcileRows, dismissRows, type UnmatchedRow, type B
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
+const btnPrimary =
+  "label-caps border border-ink bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:border-accent hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink disabled:hover:bg-ink";
+const btnDanger =
+  "label-caps border border-accent px-4 py-2.5 text-[13px] text-accent transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+const messageBox = "border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink";
+
+function ErrorMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className={messageBox}>
+      <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+      {children}
+    </div>
+  );
+}
+
 interface Group { slug: string; name: string; rows: UnmatchedRow[] }
 
 function ManualGroup({ group, players, onDone, setError }: {
@@ -33,18 +48,18 @@ function ManualGroup({ group, players, onDone, setError }: {
   const ids = group.rows.map((r) => r.id);
 
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-4 space-y-3">
+    <article className="space-y-3 py-4">
       <div>
-        <p className="text-sm font-semibold text-white">{group.name}</p>
-        <p className="text-xs text-gray-500">
-          Heard as <code>{group.slug}</code> · {group.rows.length} episode{group.rows.length === 1 ? "" : "s"} · ~{group.rows.reduce((n, r) => n + words(r.text), 0)} words
+        <h3 className="font-serif text-lg font-semibold leading-snug text-ink">{group.name}</h3>
+        <p className="font-serif text-sm tabular-nums text-muted">
+          Heard as <code className="font-mono text-[12.5px] text-ink">{group.slug}</code> · {group.rows.length} episode{group.rows.length === 1 ? "" : "s"} · ~{group.rows.reduce((n, r) => n + words(r.text), 0)} words
         </p>
       </div>
 
       {group.rows.map((r) => (
         <details key={r.id}>
-          <summary className="cursor-pointer text-xs text-gray-400 hover:text-white">{r.episodeDate} — {r.episodeTitle} ({r.source})</summary>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-400">{r.text}</p>
+          <summary className="cursor-pointer font-serif text-sm text-muted transition-colors hover:text-ink">{r.episodeDate} — {r.episodeTitle} ({r.source})</summary>
+          <p className="mt-2 max-w-3xl whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-ink">{r.text}</p>
         </details>
       ))}
 
@@ -54,35 +69,36 @@ function ManualGroup({ group, players, onDone, setError }: {
             value={picked ? `${picked.name} (${picked.position ?? "?"})` : search}
             onChange={(e) => { setPicked(null); setSearch(e.target.value); }}
             placeholder="Search the board for the right player…"
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+            aria-label={`Board player to match ${group.name} to`}
+            className="w-full border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint focus:border-ink focus:outline-none"
           />
           {!picked && matches.length > 0 && (
-            <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-[#2a3a4e] bg-[#0d1320] shadow-lg">
+            <ul className="absolute z-10 mt-1 w-full divide-y divide-rule border border-rule bg-paper-light">
               {matches.map((p) => (
                 <li key={p.id}>
-                  <button onClick={() => setPicked(p)} className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-white/5">
-                    {p.name} <span className="text-gray-500">· {p.position ?? "?"} · {p.slug}</span>
+                  <button type="button" onClick={() => setPicked(p)} className="w-full px-3 py-2 text-left font-serif text-[15px] text-ink transition-colors hover:bg-paper-deep">
+                    {p.name} <span className="text-muted">· {p.position ?? "?"} · {p.slug}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <button disabled={busy || !picked}
+        <button type="button" disabled={busy || !picked}
           onClick={() => picked && act(async () => {
             const r = await reconcileRows(ids, picked.id);
             return `Matched ${group.name} → ${picked.name}: ${r.written} published${r.existed ? `, ${r.existed} already there` : ""}`;
           })}
-          className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-40">
+          className={btnPrimary}>
           {busy ? "Working…" : "Match & publish"}
         </button>
-        <button disabled={busy}
+        <button type="button" disabled={busy}
           onClick={() => { if (window.confirm(`Dismiss ${group.name}? The commentary is deleted, not published.`)) act(async () => { await dismissRows(ids); return `Dismissed ${group.name}`; }); }}
-          className="rounded-lg border border-[#2a3a4e] px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 disabled:opacity-40">
+          className={btnDanger}>
           Dismiss
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -116,8 +132,8 @@ export function ReconcileTab() {
     return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [rows]);
 
-  if (error && !rows) return <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>;
-  if (!rows) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error && !rows) return <ErrorMessage>{error}</ErrorMessage>;
+  if (!rows) return <p className="font-serif italic text-muted">Loading…</p>;
 
   // Slugs that now exist on the board (player added after the episode was processed).
   const auto = groups.filter((g) => bySlug.has(g.slug));
@@ -143,35 +159,41 @@ export function ReconcileTab() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-400">
+      <p className="max-w-3xl font-serif text-[15px] italic text-muted">
         Players discussed on a podcast who didn&apos;t match anyone on the board. Match them to the right player
         (the text is GM-filtered and published), or dismiss them.
       </p>
 
-      {notice && <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-400">{notice}</div>}
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+      {notice && (
+        <div role="status" className={messageBox}>
+          <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
+          {notice}
+        </div>
+      )}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      {groups.length === 0 && <p className="text-sm text-gray-500">Nothing unmatched — everything is accounted for.</p>}
+      {groups.length === 0 && <p className="font-serif italic text-muted">Nothing unmatched — everything is accounted for.</p>}
 
       {auto.length > 0 && (
-        <div className="rounded-xl border border-green-500/30 bg-green-500/5 p-5 space-y-3">
-          <p className="text-sm font-semibold text-white">{auto.length} now on the board</p>
-          <p className="text-xs text-gray-400">{auto.map((g) => g.name).join(", ")}</p>
-          <button disabled={!!autoProgress} onClick={reconcileAllAuto}
-            className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-40">
+        <section className="space-y-3 border-t border-ink pt-4">
+          <h2 className="label-caps text-[13px] tabular-nums text-ink">{auto.length} now on the board</h2>
+          <p className="max-w-3xl font-serif text-[15px] text-ink">{auto.map((g) => g.name).join(", ")}</p>
+          <button type="button" disabled={!!autoProgress} onClick={reconcileAllAuto} className={btnPrimary}>
             {autoProgress ?? "Reconcile all"}
           </button>
-        </div>
+        </section>
       )}
 
       {manual.length > 0 && (
-        <div className="space-y-3">
-          <p className="text-sm font-semibold text-white">{manual.length} need a manual match</p>
-          {manual.map((g) => (
-            <ManualGroup key={g.slug} group={g} players={players} setError={setError}
-              onDone={(msg) => { setNotice(msg); load(); }} />
-          ))}
-        </div>
+        <section className="border-t border-ink pt-4">
+          <h2 className="label-caps text-[13px] tabular-nums text-ink">{manual.length} need a manual match</h2>
+          <div className="mt-1 divide-y divide-rule">
+            {manual.map((g) => (
+              <ManualGroup key={g.slug} group={g} players={players} setError={setError}
+                onDone={(msg) => { setNotice(msg); load(); }} />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

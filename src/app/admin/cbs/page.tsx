@@ -1,18 +1,21 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import { RankingImportPanel } from "../RankingImportPanel";
 import { fetchCBSRankingsPreview, finishCBSRankingsImport, importCBSRankingsStep } from "./actions";
 
 // The preview downloads a ~4 MB page; each import step writes 25 players.
 export const maxDuration = 120;
 
-export default function CBSRankingsPage() {
+export default async function CBSRankingsPage() {
+  await requireAdmin();
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">CBS Prospect Rankings</h1>
-        <p className="text-sm text-gray-400 mt-1">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Import data</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">CBS Prospect Rankings</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Pull CBS Sports&apos; prospect rankings and import them as the CBS ranking source.
         </p>
-      </div>
+      </header>
 
       <RankingImportPanel
         label="CBS"

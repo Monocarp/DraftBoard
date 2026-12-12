@@ -32,19 +32,21 @@ export function BigBoardEditor({
   return (
     <div>
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-1 w-fit">
+      <div role="group" aria-label="Board" className="mb-6 flex flex-wrap gap-x-7 border-b border-rule">
         {TABS.map((tab) => (
           <button
             key={tab.key}
+            type="button"
+            aria-pressed={activeTab === tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            className={`-mb-px border-b-2 py-2.5 font-serif text-base transition-colors ${
               activeTab === tab.key
-                ? "bg-orange-500/20 text-orange-400"
-                : "text-gray-400 hover:text-white"
+                ? "border-ink font-semibold text-ink"
+                : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {tab.label}
-            <span className="ml-1.5 text-xs text-gray-600">{boards[tab.key].length}</span>
+            <span className="ml-1.5 text-sm font-normal tabular-nums text-muted">{boards[tab.key].length}</span>
           </button>
         ))}
       </div>

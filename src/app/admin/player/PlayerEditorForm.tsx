@@ -28,6 +28,28 @@ function resolveTemplate(pos: string): string | null {
   return null;
 }
 
+/* ─── Shared classes ────────────────────────────────────────────────────── */
+
+const primaryButton =
+  "label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink";
+
+const labelClass = "label-caps mb-1.5 block text-[11px] text-muted";
+
+const inputClass =
+  "w-full border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none";
+
+/** Smaller inputs for the repeating injury / media-link rows. */
+const rowInputClass =
+  "w-full border border-rule bg-paper-light px-2.5 py-1.5 font-serif text-sm text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none";
+
+const rowLabelClass = "label-caps mb-1 block text-[11px] text-muted";
+
+const addRowButton =
+  "label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep";
+
+const removeRowButton =
+  "mb-1 px-1.5 py-1 font-serif text-sm text-muted transition-colors hover:text-accent";
+
 interface PlayerData {
   id: string | null;
   name: string;
@@ -126,16 +148,19 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
       {player.id && <input type="hidden" name="playerId" value={player.id} />}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">
-          {isNew ? "Create New Player" : `Edit: ${player.name}`}
-        </h1>
-        <div className="flex gap-2">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Players &amp; boards</p>
+          <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">
+            {isNew ? "Create New Player" : `Edit: ${player.name}`}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
           {!isNew && (
             <a
               href={`/player/${player.slug}`}
               target="_blank"
-              className="rounded-lg border border-[#2a3a4e] px-4 py-2 text-sm text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
+              className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep"
             >
               View Profile ↗
             </a>
@@ -143,42 +168,44 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className={primaryButton}
           >
             {saving ? "Saving…" : isNew ? "Create Player" : "Save Changes"}
           </button>
         </div>
-      </div>
+      </header>
 
       {error && (
-        <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-400">
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
           {error}
         </div>
       )}
 
       {/* Create Profile Banner — shown for existing players without a profile */}
       {!isNew && !hasProfile && (
-        <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-5">
+        <div className="border border-rule bg-paper-light px-5 py-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <svg className="h-5 w-5 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <h2 className="flex items-center gap-2 font-serif text-xl text-ink">
+                <svg className="h-5 w-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
                 No Profile Yet
               </h2>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="mt-1 font-serif text-[15px] text-muted">
                 Create a profile to make this player visible on the public Players page.
                 {autoTemplate && (
-                  <span className="text-orange-400"> Auto-detected template: <strong>{autoTemplate}</strong></span>
+                  <span className="text-accent"> Auto-detected template: <strong className="font-semibold">{autoTemplate}</strong></span>
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <select
                 value={selectedTemplate}
                 onChange={(e) => setSelectedTemplate(e.target.value)}
-                className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
+                aria-label="Profile template"
+                className="border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink transition-colors focus:border-ink focus:outline-none"
               >
                 <option value="">— Template —</option>
                 {POSITION_TEMPLATES.map((t) => (
@@ -200,7 +227,7 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
                     window.location.reload();
                   }
                 }}
-                className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                className={`${primaryButton} whitespace-nowrap`}
               >
                 {creatingProfile ? "Creating…" : "Create Profile"}
               </button>
@@ -211,9 +238,9 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
 
       {/* Basic Info */}
       <Section title="Basic Information">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Field label="Name" name="name" defaultValue={player.name} required />
-          <Field label="Slug" name="slug" defaultValue={player.slug} placeholder="auto-generated from name" />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3 lg:grid-cols-4">
+          <Field label="Name" name="name" defaultValue={player.name} required className="col-span-2 md:col-span-1" />
+          <Field label="Slug" name="slug" defaultValue={player.slug} placeholder="auto-generated from name" className="col-span-2 md:col-span-1" />
           <Field label="Position" name="position" defaultValue={player.position ?? ""} placeholder="e.g. QB, WR, ED" />
           <Field label="College" name="college" defaultValue={player.college ?? ""} />
           <Field label="Height" name="height" defaultValue={player.height ?? ""} placeholder={'e.g. 6\'2"'} />
@@ -232,11 +259,11 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
       {/* Scouting Notes */}
       <Section title="Scouting Notes">
         <TextArea label="Player Summary" name="player_summary" defaultValue={player.player_summary ?? ""} rows={4} />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 lg:grid-cols-2">
           <TextArea label="Strengths" name="strengths" defaultValue={player.strengths ?? ""} rows={6} />
           <TextArea label="Weaknesses" name="weaknesses" defaultValue={player.weaknesses ?? ""} rows={6} />
         </div>
-        <TextArea label="Accolades" name="accolades" defaultValue={player.accolades ?? ""} rows={3} className="mt-4" />
+        <TextArea label="Accolades" name="accolades" defaultValue={player.accolades ?? ""} rows={3} className="mt-3" />
       </Section>
 
       {/* Injury History */}
@@ -256,10 +283,10 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
 
       {/* JSON Fields */}
       <Section title="Advanced Data (JSON)">
-        <p className="text-xs text-gray-500 mb-4">
+        <p className="mb-4 font-serif text-sm italic text-muted">
           These fields store structured data as JSON. Edit carefully — invalid JSON will be replaced with empty objects.
         </p>
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 lg:grid-cols-2">
           <JsonField label="Overview" name="overview" defaultValue={player.overview} />
           <JsonField label="Site Ratings" name="site_ratings" defaultValue={player.site_ratings} />
           <JsonField label="PFF Scores" name="pff_scores" defaultValue={player.pff_scores} />
@@ -270,7 +297,7 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
       </Section>
 
       {/* Save / Delete */}
-      <div className="flex items-center justify-between pt-4 border-t border-[#2a3a4e]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink pt-4">
         <div>
           {!isNew && (
             <>
@@ -278,25 +305,25 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
                 <button
                   type="button"
                   onClick={() => setShowDelete(true)}
-                  className="text-sm text-red-400/60 hover:text-red-400 transition-colors"
+                  className="font-serif text-[15px] text-accent underline-offset-2 transition-colors hover:underline"
                 >
                   Delete player…
                 </button>
               ) : (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-red-400">Delete this player and all related data?</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-serif text-[15px] text-accent">Delete this player and all related data?</span>
                   <button
                     type="button"
                     onClick={handleDelete}
                     disabled={saving}
-                    className="rounded-lg bg-red-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-50 transition-colors"
+                    className="label-caps bg-accent px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
                   >
                     Yes, Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowDelete(false)}
-                    className="text-sm text-gray-400 hover:text-white transition-colors"
+                    className="label-caps px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-ink"
                   >
                     Cancel
                   </button>
@@ -309,7 +336,7 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-orange-500 px-6 py-2.5 font-medium text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className={primaryButton}
         >
           {saving ? "Saving…" : isNew ? "Create Player" : "Save Changes"}
         </button>
@@ -322,21 +349,21 @@ export function PlayerEditorForm({ player }: { player: PlayerData }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-6">
-      <h2 className="text-lg font-semibold text-white mb-4">{title}</h2>
+    <section className="border-t border-ink pt-4">
+      <h2 className="label-caps mb-4 text-[13px] text-ink">{title}</h2>
       {children}
-    </div>
+    </section>
   );
 }
 
 function Field({
-  label, name, defaultValue, placeholder, type = "text", required,
+  label, name, defaultValue, placeholder, type = "text", required, className = "",
 }: {
-  label: string; name: string; defaultValue?: string | number; placeholder?: string; type?: string; required?: boolean;
+  label: string; name: string; defaultValue?: string | number; placeholder?: string; type?: string; required?: boolean; className?: string;
 }) {
   return (
-    <div>
-      <label htmlFor={name} className="block text-xs font-medium text-gray-400 mb-1">
+    <div className={className}>
+      <label htmlFor={name} className={labelClass}>
         {label}
       </label>
       <input
@@ -346,7 +373,7 @@ function Field({
         defaultValue={defaultValue}
         placeholder={placeholder}
         required={required}
-        className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
+        className={`${inputClass}${type === "number" ? " tabular-nums" : ""}`}
       />
     </div>
   );
@@ -359,7 +386,7 @@ function TextArea({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="block text-xs font-medium text-gray-400 mb-1">
+      <label htmlFor={name} className={labelClass}>
         {label}
       </label>
       <textarea
@@ -367,7 +394,7 @@ function TextArea({
         name={name}
         defaultValue={defaultValue}
         rows={rows}
-        className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors font-mono"
+        className={`${inputClass} leading-relaxed`}
       />
     </div>
   );
@@ -382,16 +409,16 @@ function JsonField({
 
   return (
     <div>
-      <label htmlFor={name} className="block text-xs font-medium text-gray-400 mb-1">
+      <label htmlFor={name} className={labelClass}>
         {label}
-        {isEmpty && <span className="ml-2 text-gray-600">(empty)</span>}
+        {isEmpty && <span className="ml-1.5 font-serif text-[13px] font-normal normal-case italic tracking-normal text-muted">(empty)</span>}
       </label>
       <textarea
         id={name}
         name={name}
         defaultValue={isEmpty ? "" : JSON.stringify(defaultValue, null, 2)}
         rows={isEmpty ? 2 : Math.min(12, JSON.stringify(defaultValue, null, 2).split("\n").length + 1)}
-        className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors font-mono"
+        className="w-full border border-rule bg-paper-light px-3 py-2 font-mono text-[12.5px] leading-relaxed text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none"
         placeholder="{}"
       />
     </div>
@@ -423,47 +450,48 @@ function InjuryHistoryEditor({
       <input type="hidden" name="injuries" value={JSON.stringify(entries)} />
 
       {entries.length === 0 ? (
-        <p className="text-xs text-gray-500 mb-3">No injuries recorded.</p>
+        <p className="mb-3 font-serif text-[15px] italic text-muted">No injuries recorded.</p>
       ) : (
-        <div className="space-y-3 mb-3">
+        <div className="mb-3 space-y-3">
           {entries.map((entry, i) => (
-            <div key={i} className="flex gap-2 items-start">
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div className="sm:col-span-1">
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Injury Detail</label>
+            <div key={i} className="flex items-end gap-2">
+              <div className="grid flex-1 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-3">
+                <div>
+                  <label className={rowLabelClass}>Injury Detail</label>
                   <input
                     type="text"
                     value={entry.detail}
                     onChange={(e) => updateEntry(i, "detail", e.target.value)}
                     placeholder="e.g. Torn ACL (Left Knee)"
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Recovery Time</label>
+                  <label className={rowLabelClass}>Recovery Time</label>
                   <input
                     type="text"
                     value={entry.recovery_time ?? ""}
                     onChange={(e) => updateEntry(i, "recovery_time", e.target.value)}
                     placeholder="e.g. 6-9 months"
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Year</label>
+                  <label className={rowLabelClass}>Year</label>
                   <input
                     type="text"
                     value={entry.year ?? ""}
                     onChange={(e) => updateEntry(i, "year", e.target.value)}
                     placeholder="e.g. 2024"
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeEntry(i)}
-                className="mt-4 text-red-400/60 hover:text-red-400 text-xs transition-colors"
+                aria-label="Remove injury"
+                className={removeRowButton}
               >
                 ✕
               </button>
@@ -474,7 +502,7 @@ function InjuryHistoryEditor({
       <button
         type="button"
         onClick={addEntry}
-        className="rounded-lg border border-dashed border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:border-gray-400 transition-colors"
+        className={addRowButton}
       >
         + Add Injury
       </button>
@@ -506,47 +534,48 @@ function MediaLinksEditor({
       <input type="hidden" name="media_links" value={JSON.stringify(entries)} />
 
       {entries.length === 0 ? (
-        <p className="text-xs text-gray-500 mb-3">No media links.</p>
+        <p className="mb-3 font-serif text-[15px] italic text-muted">No media links.</p>
       ) : (
-        <div className="space-y-3 mb-3">
+        <div className="mb-3 space-y-3">
           {entries.map((entry, i) => (
-            <div key={i} className="flex gap-2 items-start">
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div key={i} className="flex items-end gap-2">
+              <div className="grid flex-1 grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-3">
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Description</label>
+                  <label className={rowLabelClass}>Description</label>
                   <input
                     type="text"
                     value={entry.description ?? ""}
                     onChange={(e) => updateEntry(i, "description", e.target.value)}
                     placeholder="e.g. 2025 Season Highlights"
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Source</label>
+                  <label className={rowLabelClass}>Source</label>
                   <input
                     type="text"
                     value={entry.source ?? ""}
                     onChange={(e) => updateEntry(i, "source", e.target.value)}
                     placeholder="e.g. YouTube, ESPN"
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">URL</label>
+                  <label className={rowLabelClass}>URL</label>
                   <input
                     type="text"
                     value={entry.url ?? ""}
                     onChange={(e) => updateEntry(i, "url", e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-2 py-1.5 text-xs text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                    className={rowInputClass}
                   />
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => removeEntry(i)}
-                className="mt-4 text-red-400/60 hover:text-red-400 text-xs transition-colors"
+                aria-label="Remove media link"
+                className={removeRowButton}
               >
                 ✕
               </button>
@@ -557,7 +586,7 @@ function MediaLinksEditor({
       <button
         type="button"
         onClick={addEntry}
-        className="rounded-lg border border-dashed border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:border-gray-400 transition-colors"
+        className={addRowButton}
       >
         + Add Media Link
       </button>

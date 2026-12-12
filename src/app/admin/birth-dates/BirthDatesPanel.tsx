@@ -12,44 +12,52 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function WikidataLink({ qid }: { qid: string }) {
   return (
-    <a href={`https://www.wikidata.org/wiki/${qid}`} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">
+    <a
+      href={`https://www.wikidata.org/wiki/${qid}`}
+      target="_blank"
+      rel="noreferrer"
+      className="text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
+    >
       {qid}
     </a>
   );
 }
 
+const th = "label-caps sticky top-0 z-10 border-b-[1.5px] border-ink bg-paper px-2 pb-2 pt-1 text-left text-[11px] font-semibold text-muted";
+const td = "border-b border-rule px-2 py-2";
+
 function MatchTable({ rows, showSite }: { rows: BirthDateMatch[]; showSite?: boolean }) {
   return (
-    <div className="max-h-96 overflow-y-auto rounded border border-[#2a3a4e]">
-      <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-[#111827] text-xs text-gray-500">
+    <div className="max-h-96 overflow-auto">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 font-serif text-[15px] tabular-nums">
+        <thead>
           <tr>
-            <th className="px-2 py-1.5 text-left">Player</th>
-            <th className="px-2 py-1.5 text-left">Pos</th>
-            <th className="px-2 py-1.5 text-left">School</th>
-            {showSite && <th className="px-2 py-1.5 text-left">Site&apos;s birth date</th>}
-            <th className="px-2 py-1.5 text-left">Wikidata birth date</th>
-            <th className="px-2 py-1.5 text-right">Age</th>
-            <th className="px-2 py-1.5 text-left">Wikidata</th>
+            <th scope="col" className={th}>Player</th>
+            <th scope="col" className={th}>Pos</th>
+            <th scope="col" className={th}>School</th>
+            {showSite && <th scope="col" className={th}>Site&apos;s birth date</th>}
+            <th scope="col" className={th}>Wikidata birth date</th>
+            <th scope="col" className={`${th} text-right`}>Age</th>
+            <th scope="col" className={th}>Wikidata</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="[&>tr:last-child>td]:border-b-[1.5px] [&>tr:last-child>td]:border-ink">
           {rows.map((r) => (
-            <tr key={r.playerId} className="border-t border-[#1f2b3d]">
-              <td className="px-2 py-1 text-white">
-                {r.name}
-                {r.wikidataLabel !== r.name && <span className="ml-1 text-xs text-gray-500">({r.wikidataLabel})</span>}
+            <tr key={r.playerId} className="board-row">
+              <td className={td}>
+                <span className="font-semibold text-ink">{r.name}</span>
+                {r.wikidataLabel !== r.name && <span className="ml-1 text-sm italic text-muted">({r.wikidataLabel})</span>}
               </td>
-              <td className="px-2 py-1 text-gray-400">{r.position ?? ""}</td>
-              <td className="px-2 py-1 text-gray-400">{r.college ?? ""}</td>
+              <td className={td}><span className="label-caps text-[13px] text-ink">{r.position ?? ""}</span></td>
+              <td className={`${td} text-muted`}>{r.college ?? ""}</td>
               {showSite && (
-                <td className="px-2 py-1 text-gray-300">
-                  {r.siteDob} <span className="text-xs text-gray-500">({r.siteSource})</span>
+                <td className={`${td} whitespace-nowrap text-ink`}>
+                  {r.siteDob} <span className="text-sm text-muted">({r.siteSource})</span>
                 </td>
               )}
-              <td className="px-2 py-1 text-gray-300">{r.dob}</td>
-              <td className="px-2 py-1 text-right text-gray-300">{r.age.toFixed(1)}</td>
-              <td className="px-2 py-1"><WikidataLink qid={r.qid} /></td>
+              <td className={`${td} whitespace-nowrap text-ink`}>{r.dob}</td>
+              <td className={`${td} text-right text-ink`}>{r.age.toFixed(1)}</td>
+              <td className={td}><WikidataLink qid={r.qid} /></td>
             </tr>
           ))}
         </tbody>
@@ -104,80 +112,92 @@ export function BirthDatesPanel({ draftYear }: { draftYear: number }) {
     }
   };
 
+  const primary = "label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink";
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-4">
-        <p className="text-sm text-gray-300">
+    <div className="space-y-10">
+      <section className="space-y-4 border-t border-ink pt-4">
+        <p className="max-w-3xl font-serif text-[15px] leading-relaxed text-ink">
           Looks up every {draftYear} player by name among Wikidata&apos;s American football players. Only exact
           birth dates are used; when Wikidata has more than one player with the name, the school decides, and if it
           can&apos;t, the player is skipped. Only players with no birth date get one. Where the site already has a
           different date, the player is listed below and nothing changes. Edit the player to use Wikidata&apos;s date.
         </p>
-        <div className="mt-3 flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={lookup}
             disabled={busy !== null}
-            className="rounded-md bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+            className={primary}
           >
             {busy === "lookup" ? "Looking up… (about 15 seconds)" : preview ? "Look up again" : "Look up birth dates on Wikidata"}
           </button>
-          {progress && <span className="text-sm text-gray-400">{progress}</span>}
+          {progress && <span aria-live="polite" className="font-serif text-[15px] italic text-muted tabular-nums">{progress}</span>}
         </div>
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-        {result && (
-          <div className="mt-3 text-sm">
-            <p className="text-green-400">Added {result.added} birth dates.</p>
-            {result.skipped.length > 0 && <p className="text-gray-400">Skipped: {result.skipped.join("; ")}</p>}
-            {result.errors.length > 0 && <p className="text-red-400">Errors: {result.errors.join("; ")}</p>}
+        {error && (
+          <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+            <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+            {error}
           </div>
         )}
-      </div>
+        {result && (
+          <div aria-live="polite" className="space-y-1 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+            <p>
+              <span className={`label-caps mr-2 text-[11px] ${result.errors.length ? "text-grade-good" : "text-grade-great"}`}>Done</span>
+              <span className="font-semibold text-grade-great">Added {result.added} birth dates.</span>
+            </p>
+            {result.skipped.length > 0 && <p className="text-muted">Skipped: {result.skipped.join("; ")}</p>}
+            {result.errors.length > 0 && <p className="text-accent">Errors: {result.errors.join("; ")}</p>}
+          </div>
+        )}
+      </section>
 
       {preview && (
         <>
-          <p className="text-sm text-gray-300">
-            {preview.players} players in the {preview.draftYear} class, {preview.withBirthDate} with a birth date.
-            Wikidata has {preview.found.length} of them: <span className="text-green-400">{fresh.length} new</span>,{" "}
-            {same.length} matching the site, <span className="text-yellow-400">{differs.length} different</span>.{" "}
-            {preview.ambiguous.length} skipped as unclear; {preview.notFound} aren&apos;t on Wikidata.
-          </p>
-          {preview.errors.length > 0 && (
-            <p className="text-sm text-red-400">
-              Some lookups failed, so a few players may be missing: {preview.errors.join("; ")}
+          <div className="space-y-2">
+            <p className="max-w-3xl font-serif text-[15px] leading-relaxed text-ink">
+              {preview.players} players in the {preview.draftYear} class, {preview.withBirthDate} with a birth date.
+              Wikidata has {preview.found.length} of them: <span className="font-semibold text-grade-great">{fresh.length} new</span>,{" "}
+              {same.length} matching the site, <span className="font-semibold text-grade-good">{differs.length} different</span>.{" "}
+              {preview.ambiguous.length} skipped as unclear; {preview.notFound} aren&apos;t on Wikidata.
             </p>
-          )}
+            {preview.errors.length > 0 && (
+              <p className="max-w-3xl font-serif text-[15px] text-accent">
+                Some lookups failed, so a few players may be missing: {preview.errors.join("; ")}
+              </p>
+            )}
+          </div>
 
           {fresh.length > 0 && (
-            <div>
-              <div className="mb-2 flex items-center gap-3">
-                <h2 className="text-sm font-semibold text-white">New birth dates ({fresh.length})</h2>
+            <section className="border-t border-ink pt-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="label-caps text-[13px] text-ink">New birth dates ({fresh.length})</h2>
                 <button
                   onClick={runImport}
                   disabled={busy !== null}
-                  className="rounded-md bg-orange-500 px-3 py-1 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className={primary}
                 >
                   {busy === "import" ? "Adding…" : `Add ${fresh.length} birth dates`}
                 </button>
               </div>
               <MatchTable rows={fresh} />
-            </div>
+            </section>
           )}
 
           {differs.length > 0 && (
-            <div>
-              <h2 className="mb-1 text-sm font-semibold text-white">Different from the site ({differs.length}): not changed</h2>
-              <p className="mb-2 text-xs text-gray-500">Check the Wikidata entry; edit the player to change the birth date.</p>
+            <section className="border-t border-ink pt-4">
+              <h2 className="label-caps text-[13px] text-ink">Different from the site ({differs.length}): not changed</h2>
+              <p className="mb-3 mt-1 font-serif text-sm italic text-muted">Check the Wikidata entry; edit the player to change the birth date.</p>
               <MatchTable rows={differs} showSite />
-            </div>
+            </section>
           )}
 
           {preview.ambiguous.length > 0 && (
-            <div>
-              <h2 className="mb-1 text-sm font-semibold text-white">Skipped as unclear ({preview.ambiguous.length})</h2>
-              <ul className="text-sm text-gray-400">
-                {preview.ambiguous.map((a, i) => <li key={`${a.name}-${i}`}>{a.name}: {a.reason}</li>)}
+            <section className="border-t border-ink pt-4">
+              <h2 className="label-caps mb-2 text-[13px] text-ink">Skipped as unclear ({preview.ambiguous.length})</h2>
+              <ul className="divide-y divide-rule font-serif text-[15px] text-muted">
+                {preview.ambiguous.map((a, i) => <li key={`${a.name}-${i}`} className="py-1.5"><span className="text-ink">{a.name}</span>: {a.reason}</li>)}
               </ul>
-            </div>
+            </section>
           )}
         </>
       )}

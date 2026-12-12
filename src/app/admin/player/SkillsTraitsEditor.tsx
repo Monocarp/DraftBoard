@@ -109,21 +109,21 @@ export function SkillsTraitsEditor({
   const usedCategories = new Set(entries.map((e) => e.category));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Hidden input that carries the serialized JSON to the form */}
       <input type="hidden" name="skills_traits" value={serialize()} />
 
       <div className="flex items-center justify-between">
-        <label className="block text-xs font-medium text-gray-400">
+        <label className="label-caps block text-[11px] text-muted">
           Skills & Traits
-          {entries.length === 0 && <span className="ml-2 text-gray-600">(empty)</span>}
+          {entries.length === 0 && <span className="ml-1.5 font-serif text-[13px] font-normal normal-case italic tracking-normal text-muted">(empty)</span>}
         </label>
         <button
           type="button"
           onClick={addEntry}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-[#2a3a4e] px-3 py-1.5 text-xs text-gray-400 hover:border-orange-500/50 hover:text-orange-400 transition-colors"
+          className="label-caps flex items-center gap-1 border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
             <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
           </svg>
           Add Category
@@ -147,7 +147,7 @@ export function SkillsTraitsEditor({
         <button
           type="button"
           onClick={addEntry}
-          className="w-full rounded-lg border border-dashed border-[#2a3a4e] py-2.5 text-xs text-gray-500 hover:border-orange-500/50 hover:text-orange-400 transition-colors"
+          className="label-caps w-full border border-dashed border-ink/40 bg-paper-light py-2.5 text-[11px] text-muted transition-colors hover:border-ink hover:text-ink"
         >
           + Add another category
         </button>
@@ -157,6 +157,9 @@ export function SkillsTraitsEditor({
 }
 
 /* ─── Individual skill card ─────────────────────────────────────────────── */
+
+const notesClass =
+  "w-full resize-none overflow-hidden border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] leading-relaxed text-ink placeholder:text-faint transition-colors focus:border-ink focus:outline-none";
 
 function SkillCard({
   entry,
@@ -206,19 +209,19 @@ function SkillCard({
   const hasContent = entry.positives.trim() || entry.negatives.trim();
 
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] overflow-hidden">
+    <div className="border-t border-rule pt-3">
       {/* Header bar */}
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-[#141e2e] border-b border-[#2a3a4e]">
+      <div className="flex items-center gap-2">
         {/* Reorder buttons */}
         <div className="flex flex-col gap-0.5">
           <button
             type="button"
             onClick={() => onMove("up")}
             disabled={index === 0}
-            className="text-gray-600 hover:text-gray-300 disabled:opacity-30 disabled:cursor-default transition-colors"
+            className="text-muted transition-colors hover:text-ink disabled:cursor-default disabled:opacity-30 disabled:hover:text-muted"
             title="Move up"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
               <path fillRule="evenodd" d="M8 3.5a.75.75 0 0 1 .553.244l3 3.25a.75.75 0 0 1-1.106 1.012L8 5.362 5.553 8.006a.75.75 0 1 1-1.106-1.012l3-3.25A.75.75 0 0 1 8 3.5Z" clipRule="evenodd" />
             </svg>
           </button>
@@ -226,10 +229,10 @@ function SkillCard({
             type="button"
             onClick={() => onMove("down")}
             disabled={index === total - 1}
-            className="text-gray-600 hover:text-gray-300 disabled:opacity-30 disabled:cursor-default transition-colors"
+            className="text-muted transition-colors hover:text-ink disabled:cursor-default disabled:opacity-30 disabled:hover:text-muted"
             title="Move down"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
               <path fillRule="evenodd" d="M8 12.5a.75.75 0 0 1-.553-.244l-3-3.25a.75.75 0 1 1 1.106-1.012L8 10.638l2.447-2.644a.75.75 0 1 1 1.106 1.012l-3 3.25A.75.75 0 0 1 8 12.5Z" clipRule="evenodd" />
             </svg>
           </button>
@@ -247,13 +250,13 @@ function SkillCard({
             }}
             onFocus={() => setShowSuggestions(true)}
             placeholder="Category name (e.g. Coverage Skills)"
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-1.5 text-sm font-semibold text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
+            className="w-full border border-rule bg-paper-light px-3 py-1.5 font-serif text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-faint transition-colors focus:border-ink focus:outline-none"
           />
           {/* Suggestions dropdown */}
           {showSuggestions && filteredSuggestions.length > 0 && (
             <div
               ref={suggestionsRef}
-              className="absolute left-0 right-0 top-full mt-1 z-20 max-h-48 overflow-y-auto rounded-lg border border-[#2a3a4e] bg-[#1a2332] shadow-xl"
+              className="absolute left-0 right-0 top-full mt-1 z-20 max-h-48 overflow-y-auto border border-ink bg-paper-light"
             >
               {filteredSuggestions.map((suggestion) => (
                 <button
@@ -263,7 +266,7 @@ function SkillCard({
                     onUpdate("category", suggestion);
                     setShowSuggestions(false);
                   }}
-                  className="w-full px-3 py-2 text-left text-sm text-gray-300 hover:bg-[#2a3a4e] hover:text-white transition-colors"
+                  className="w-full px-3 py-2 text-left font-serif text-[15px] text-ink transition-colors hover:bg-paper-deep"
                 >
                   {suggestion}
                 </button>
@@ -283,27 +286,27 @@ function SkillCard({
                 setConfirmDelete(true);
               }
             }}
-            className="text-gray-600 hover:text-red-400 transition-colors p-1"
+            className="p-1 text-muted transition-colors hover:text-accent"
             title="Remove category"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4" aria-hidden="true">
               <path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" />
             </svg>
           </button>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-red-400">Delete?</span>
+            <span className="font-serif text-sm text-accent">Delete?</span>
             <button
               type="button"
               onClick={onRemove}
-              className="text-xs text-red-400 font-medium hover:text-red-300 transition-colors"
+              className="label-caps text-[11px] text-accent transition-colors hover:text-ink"
             >
               Yes
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
+              className="label-caps text-[11px] text-muted transition-colors hover:text-ink"
             >
               No
             </button>
@@ -312,11 +315,11 @@ function SkillCard({
       </div>
 
       {/* Positives & Negatives fields */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:divide-x divide-y lg:divide-y-0 divide-[#2a3a4e]">
+      <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 lg:grid-cols-2">
         {/* Positives */}
-        <div className="p-3">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-emerald-400/80 mb-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
+        <div>
+          <label className="label-caps mb-1.5 flex items-center gap-1.5 text-[11px] text-grade-great">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
               <path d="M8.75 3.75a.75.75 0 0 0-1.5 0v3.5h-3.5a.75.75 0 0 0 0 1.5h3.5v3.5a.75.75 0 0 0 1.5 0v-3.5h3.5a.75.75 0 0 0 0-1.5h-3.5v-3.5Z" />
             </svg>
             Positives
@@ -331,14 +334,14 @@ function SkillCard({
             ref={(el) => { if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; } }}
             rows={3}
             placeholder="e.g. Great ball skills, explosive off the line (WF)"
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#141e2e] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors resize-none overflow-hidden"
+            className={notesClass}
           />
         </div>
 
         {/* Negatives */}
-        <div className="p-3">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-red-400/80 mb-1.5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
+        <div>
+          <label className="label-caps mb-1.5 flex items-center gap-1.5 text-[11px] text-grade-poor">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
               <path d="M3.75 7.25a.75.75 0 0 0 0 1.5h8.5a.75.75 0 0 0 0-1.5h-8.5Z" />
             </svg>
             Negatives
@@ -353,7 +356,7 @@ function SkillCard({
             ref={(el) => { if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; } }}
             rows={3}
             placeholder="e.g. Lacks strength to re-route receivers (BR)"
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#141e2e] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 transition-colors resize-none overflow-hidden"
+            className={notesClass}
           />
         </div>
       </div>

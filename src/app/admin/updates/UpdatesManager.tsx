@@ -12,17 +12,23 @@ interface SiteUpdate {
   created_at: string;
 }
 
+// Same labels as the public Draft Wire page (src/app/updates/page.tsx), where
+// the category name is set in label caps in the accent colour.
 const CATEGORIES = [
-  { value: "feature", label: "🚀 Feature", color: "bg-purple-500/20 text-purple-300" },
-  { value: "content", label: "📝 Content", color: "bg-orange-500/20 text-orange-300" },
-  { value: "data", label: "📊 Data", color: "bg-green-500/20 text-green-300" },
-  { value: "announcement", label: "📢 Announcement", color: "bg-blue-500/20 text-blue-300" },
+  { value: "feature", label: "Feature" },
+  { value: "content", label: "Content" },
+  { value: "data", label: "Data" },
+  { value: "announcement", label: "Announcement" },
 ];
 
 function categoryBadge(cat: string) {
   const c = CATEGORIES.find((c) => c.value === cat) ?? CATEGORIES[3];
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${c.color}`}>{c.label}</span>;
+  return <span className="label-caps text-[11px] tracking-[0.12em] text-accent">{c.label}</span>;
 }
+
+const inputClass =
+  "border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint focus:border-ink focus:outline-none";
+const labelClass = "label-caps mb-1.5 block text-[11px] text-muted";
 
 /** Format an ISO date to local YYYY-MM-DDTHH:mm for datetime-local inputs */
 function toLocalInput(iso: string) {
@@ -120,39 +126,42 @@ export default function UpdatesManager({ updates: initial }: { updates: SiteUpda
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {/* Post Form */}
-      <form onSubmit={handleSubmit} className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-white">Post New Update</h2>
+      <form onSubmit={handleSubmit} className="space-y-4 border-t border-ink pt-4">
+        <h2 className="label-caps text-[13px] text-ink">Post New Update</h2>
 
         <div>
-          <label className="block text-xs font-medium text-gray-400 mb-1">Title</label>
+          <label htmlFor="update-title" className={labelClass}>Title</label>
           <input
+            id="update-title"
             name="title"
             required
             placeholder="e.g. Added Pick Projection Tab"
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0a0f1a] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+            className={`w-full ${inputClass}`}
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-gray-400 mb-1">Body</label>
+          <label htmlFor="update-body" className={labelClass}>Body</label>
           <textarea
+            id="update-body"
             name="body"
             required
             rows={3}
             placeholder="Brief description of the update..."
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0a0f1a] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none resize-y"
+            className={`w-full resize-y leading-relaxed ${inputClass}`}
           />
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Category</label>
+            <label htmlFor="update-category" className={labelClass}>Category</label>
             <select
+              id="update-category"
               name="category"
               defaultValue="announcement"
-              className="rounded-lg border border-[#2a3a4e] bg-[#0a0f1a] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+              className={inputClass}
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>{c.label}</option>
@@ -161,63 +170,63 @@ export default function UpdatesManager({ updates: initial }: { updates: SiteUpda
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1">Date (optional, defaults to now)</label>
+            <label htmlFor="update-date" className={labelClass}>Date (optional, defaults to now)</label>
             <input
+              id="update-date"
               name="date"
               type="datetime-local"
-              className="rounded-lg border border-[#2a3a4e] bg-[#0a0f1a] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+              className={`tabular-nums ${inputClass}`}
             />
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer pb-1">
-            <input name="pinned" type="checkbox" className="rounded border-[#2a3a4e] bg-[#0a0f1a] text-orange-500 focus:ring-orange-500" />
-            <span className="text-xs text-gray-400">📌 Pin to top</span>
+          <label className="flex cursor-pointer items-center gap-2 pb-2.5">
+            <input name="pinned" type="checkbox" className="h-4 w-4 accent-ink" />
+            <span className="font-serif text-[15px] text-ink">Pin to top</span>
           </label>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+            className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
           >
             {saving ? "Posting..." : "Post Update"}
           </button>
-          {message && (
-            <span className={`text-xs ${message.startsWith("Error") ? "text-red-400" : "text-green-400"}`}>
-              {message}
-            </span>
-          )}
+          <span aria-live="polite" className="font-serif text-[15px]">
+            {message && (
+              <span className={message.startsWith("Error") ? "text-accent" : "text-grade-great"}>
+                {message}
+              </span>
+            )}
+          </span>
         </div>
       </form>
 
       {/* Existing Updates */}
-      <div>
-        <h2 className="text-sm font-semibold text-white mb-4">
+      <section className="border-t border-ink pt-4">
+        <h2 className="label-caps text-[13px] tabular-nums text-ink">
           Previous Updates ({updates.length})
         </h2>
 
         {updates.length === 0 ? (
-          <p className="text-sm text-gray-500">No updates yet.</p>
+          <p className="mt-3 font-serif italic text-muted">No updates yet.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="mt-1 divide-y divide-rule">
             {updates.map((u) => (
-              <div
+              <article
                 key={u.id}
-                className={`flex items-start justify-between rounded-lg border px-4 py-3 ${
-                  u.pinned
-                    ? "border-orange-500/40 bg-orange-500/5"
-                    : "border-[#2a3a4e] bg-[#0d1320]"
-                }`}
+                className="flex items-start justify-between gap-3 py-4"
               >
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {u.pinned && (
-                      <span className="inline-flex items-center rounded-full bg-orange-500/20 px-2 py-0.5 text-[10px] font-medium text-orange-300">
-                        📌 Pinned
+                      <span className="label-caps border border-current px-1.5 py-0.5 text-[11px] tracking-[0.12em] text-accent">
+                        Pinned
                       </span>
                     )}
                     {categoryBadge(u.category)}
+                    <span aria-hidden="true" className="text-muted">·</span>
                     {editingDate === u.id ? (
                       <input
                         type="datetime-local"
@@ -231,12 +240,14 @@ export default function UpdatesManager({ updates: initial }: { updates: SiteUpda
                           if (e.key === "Escape") setEditingDate(null);
                         }}
                         autoFocus
-                        className="rounded border border-[#2a3a4e] bg-[#0a0f1a] px-1.5 py-0.5 text-[11px] text-white focus:border-orange-500 focus:outline-none"
+                        aria-label="Date"
+                        className="border border-rule bg-paper-light px-2 py-1 font-serif text-sm tabular-nums text-ink focus:border-ink focus:outline-none"
                       />
                     ) : (
                       <button
+                        type="button"
                         onClick={() => setEditingDate(u.id)}
-                        className="text-xs text-gray-500 hover:text-orange-400 transition-colors"
+                        className="label-caps text-[11px] tracking-[0.12em] tabular-nums text-muted underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent"
                         title="Click to edit date"
                       >
                         {new Date(u.created_at).toLocaleDateString("en-US", {
@@ -249,32 +260,32 @@ export default function UpdatesManager({ updates: initial }: { updates: SiteUpda
                       </button>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-white">{u.title}</p>
-                  <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{u.body}</p>
+                  <h3 className="font-serif text-lg font-semibold leading-snug text-ink">{u.title}</h3>
+                  <p className="mt-0.5 line-clamp-2 font-serif text-[15px] leading-relaxed text-muted">{u.body}</p>
                 </div>
-                <div className="ml-3 flex items-center gap-2 flex-shrink-0">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
                   <button
+                    type="button"
                     onClick={() => handleTogglePin(u.id, u.pinned)}
-                    className={`text-sm transition-colors ${
-                      u.pinned ? "text-orange-400 hover:text-orange-300" : "text-gray-600 hover:text-orange-400"
-                    }`}
+                    className="label-caps px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep"
                     title={u.pinned ? "Unpin" : "Pin to top"}
                   >
-                    📌
+                    {u.pinned ? "Unpin" : "Pin to top"}
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(u.id)}
-                    className="text-red-400/50 hover:text-red-400 text-xs transition-colors"
+                    className="label-caps px-2.5 py-1.5 text-[11px] text-accent transition-colors hover:bg-accent-soft"
                     title="Delete"
                   >
-                    ✕
+                    Delete
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

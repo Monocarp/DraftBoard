@@ -67,21 +67,3 @@ body {
     text-transform: uppercase;
   }
 }
-
-/*
- * The admin area keeps its original dark look for now. Everything under
- * .admin-dark gets the old background and text colour back.
- */
-.admin-dark {
-  color-scheme: dark;
-  color: #f3f4f6;
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
-  font-variant-numeric: normal;
-}
-.admin-dark-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: #0a0f1a;
-}
-.admin-dark ::selection { background: rgba(249, 115, 22, 0.35); }

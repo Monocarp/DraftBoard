@@ -437,10 +437,18 @@ export function UploadManager() {
 
   // ─── Render ─────────────────────────────────────────────────────────────
 
+  const inputClass = "border border-rule bg-paper-light px-3 py-2 font-serif text-[15px] text-ink placeholder:text-faint focus:border-ink focus:outline-none";
+  const labelClass = "label-caps mb-1.5 block text-[11px] text-muted";
+  const helpClass = "mt-1.5 font-serif text-sm italic text-muted";
+  const sectionHeading = "label-caps text-[13px] text-ink";
+  const primaryButton = "label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink";
+  const textButton = "label-caps text-[12px] text-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50";
+  const previewTh = "label-caps whitespace-nowrap pb-2 pr-4 text-left text-[11px] font-semibold";
+
   return (
     <div className="space-y-6">
       {/* Step indicator */}
-      <div className="flex items-center gap-2 text-xs text-gray-500">
+      <ol aria-label="Upload steps" className="flex flex-wrap items-center gap-x-2 gap-y-2">
         {(["select-type", "upload-file", "map-columns", "preview", "done"] as Step[]).map((s, i) => {
           const labels = ["Select Type", "Upload File", "Map Columns", "Preview & Import", "Done"];
           const stepOrder = ["select-type", "upload-file", "map-columns", "preview", "done"];
@@ -448,27 +456,29 @@ export function UploadManager() {
           const isActive = i === currentIdx;
           const isDone = i < currentIdx;
           return (
-            <div key={s} className="flex items-center gap-2">
-              {i > 0 && <div className="w-8 h-px bg-[#2a3a4e]" />}
+            <li key={s} className="flex items-center gap-2">
+              {i > 0 && <span aria-hidden="true" className="h-px w-6 bg-rule" />}
               <span
-                className={`px-2.5 py-1 rounded-full ${
+                aria-current={isActive ? "step" : undefined}
+                className={`label-caps px-2 py-1 text-[11px] ${
                   isActive
-                    ? "bg-orange-500/20 text-orange-400 font-medium"
+                    ? "bg-ink text-paper"
                     : isDone
-                      ? "bg-green-500/20 text-green-400"
-                      : "bg-[#1a2535] text-gray-600"
+                      ? "text-grade-great"
+                      : "text-muted"
                 }`}
               >
                 {isDone ? "✓" : i + 1}. {labels[i]}
               </span>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
       {/* Error banner */}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
           {error}
         </div>
       )}
@@ -477,17 +487,19 @@ export function UploadManager() {
       {step === "select-type" && (
         <div className="space-y-6">
           {/* Draft year toggle */}
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-gray-400">Draft Class:</span>
-            <div className="flex rounded-lg border border-[#2a3a4e] overflow-hidden">
+          <div className="flex flex-wrap items-center gap-3">
+            <span id="upload-draft-class" className="label-caps text-[11px] text-muted">Draft Class:</span>
+            <div role="group" aria-labelledby="upload-draft-class" className="flex gap-0.5">
               {[2026, 2027].map((y) => (
                 <button
                   key={y}
+                  type="button"
+                  aria-pressed={draftYear === y}
                   onClick={() => setDraftYear(y)}
-                  className={`px-4 py-1.5 text-sm font-semibold transition-colors ${
+                  className={`label-caps px-3 py-2 text-[13px] transition-colors ${
                     draftYear === y
-                      ? "bg-orange-500 text-white"
-                      : "bg-[#0d1320] text-gray-400 hover:text-white"
+                      ? "bg-ink text-paper"
+                      : "text-muted hover:bg-paper-deep hover:text-ink"
                   }`}
                 >
                   {y}
@@ -495,20 +507,21 @@ export function UploadManager() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-x-6 border-t border-ink sm:grid-cols-2 lg:grid-cols-3">
           {DATA_TYPE_ENTRIES.map(([key, cfg]) => (
             <button
               key={key}
+              type="button"
               onClick={() => handleTypeSelect(key)}
-              className="text-left rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5 hover:border-orange-500/50 hover:bg-orange-500/5 transition-all group"
+              className="group border-b border-rule px-3 py-4 text-left transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
             >
-              <div className="font-medium text-white group-hover:text-orange-400 transition-colors">
+              <div className="font-serif text-lg font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
                 {cfg.label}
               </div>
-              <div className="mt-1 text-xs text-gray-500">{cfg.description}</div>
+              <div className="mt-1 font-serif text-sm leading-relaxed text-muted">{cfg.description}</div>
               <div className="mt-3 flex flex-wrap gap-1">
                 {cfg.requiredColumns.filter((c) => c.required).map((c) => (
-                  <span key={c.key} className="px-2 py-0.5 rounded bg-[#1a2535] text-xs text-gray-400">
+                  <span key={c.key} className="label-caps border border-rule px-1.5 py-0.5 text-[11px] text-muted">
                     {c.label}
                   </span>
                 ))}
@@ -521,23 +534,24 @@ export function UploadManager() {
 
       {/* ──────── STEP 2: Upload File ──────── */}
       {step === "upload-file" && (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-6">
-            <h2 className="text-lg font-semibold text-white mb-1">{config.label}</h2>
-            <p className="text-sm text-gray-400 mb-4">{config.description}</p>
+        <div className="space-y-10">
+          <section className="border-t border-ink pt-4">
+            <h2 className={sectionHeading}>{config.label}</h2>
+            <p className="mt-1 mb-5 max-w-3xl font-serif text-[15px] leading-relaxed text-muted">{config.description}</p>
 
             {/* Source name input — dropdown if allowedSources set, free text otherwise */}
             {config.needsSource && (
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Source Name <span className="text-red-400">*</span>
+              <div className="mb-5">
+                <label htmlFor="upload-source-name" className={labelClass}>
+                  Source Name <span className="text-accent">*</span>
                 </label>
                 {config.allowedSources ? (
                   <>
                     <select
+                      id="upload-source-name"
                       value={sourceName}
                       onChange={(e) => setSourceName(e.target.value)}
-                      className="w-full sm:w-80 rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                      className={`${inputClass} w-full sm:w-80`}
                     >
                       <option value="">— Select source —</option>
                       {(dataType === "rankings" || dataType === "bio_data") ? (
@@ -564,7 +578,7 @@ export function UploadManager() {
                         ))
                       )}
                     </select>
-                    <p className="mt-1 text-xs text-gray-600">
+                    <p className={helpClass}>
                       {dataType === "rankings"
                         ? "Only the 14 canonical ranking sources are allowed. Tier 1 carries more weight in consensus."
                         : "Only the 14 canonical sources are allowed."}
@@ -573,13 +587,14 @@ export function UploadManager() {
                 ) : (
                   <>
                     <input
+                      id="upload-source-name"
                       type="text"
                       value={sourceName}
                       onChange={(e) => setSourceName(e.target.value)}
                       placeholder="e.g. PFF, NFL.com, CBS, ESPN"
-                      className="w-full sm:w-80 rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                      className={`${inputClass} w-full sm:w-80`}
                     />
-                    <p className="mt-1 text-xs text-gray-600">
+                    <p className={helpClass}>
                       This identifies where the data came from. Use the same name for updates.
                     </p>
                   </>
@@ -589,18 +604,19 @@ export function UploadManager() {
 
             {/* Bio Data Priority (rankings + bio_data) */}
             {(dataType === "rankings" || dataType === "bio_data") && (
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Bio Data Priority <span className="text-gray-600">(optional)</span>
+              <div className="mb-5">
+                <label htmlFor="upload-bio-priority" className={labelClass}>
+                  Bio Data Priority <span className="font-serif font-normal normal-case italic tracking-normal">(optional)</span>
                 </label>
-                <p className="text-xs text-gray-500 mb-2">
+                <p className="mb-2 max-w-3xl font-serif text-sm italic text-muted">
                   If this source includes height, weight, age, or year, set its priority for resolving conflicts.
                   Higher = more trusted. Existing defaults: DraftBuzz (1), NFL.com (2), Site Ratings (3), PFF (4).
                 </p>
                 <select
+                  id="upload-bio-priority"
                   value={bioPriority ?? ""}
                   onChange={(e) => setBioPriority(e.target.value ? parseInt(e.target.value, 10) : undefined)}
-                  className="w-full sm:w-48 rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                  className={`${inputClass} w-full sm:w-48`}
                 >
                   <option value="">— No bio data —</option>
                   <option value="1">1 – Low</option>
@@ -619,7 +635,7 @@ export function UploadManager() {
 
             {/* File upload */}
             <div
-              className="relative rounded-xl border-2 border-dashed border-[#2a3a4e] bg-[#0a0f1a] p-8 text-center hover:border-orange-500/50 transition-colors cursor-pointer"
+              className="relative cursor-pointer border border-dashed border-ink/40 bg-paper-light px-6 py-10 text-center font-serif text-muted transition-colors hover:border-ink"
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
               onDrop={(e) => {
@@ -639,26 +655,25 @@ export function UploadManager() {
                   if (file) parseFile(file);
                 }}
               />
-              <div className="text-4xl mb-2">📁</div>
-              <div className="text-sm text-gray-400">
-                <span className="text-orange-400 font-medium">Click to browse</span> or drag & drop
+              <div className="text-base">
+                <span className="font-semibold text-ink underline decoration-rule underline-offset-2">Click to browse</span> or drag & drop
               </div>
-              <div className="mt-1 text-xs text-gray-600">
+              <div className="mt-1 text-sm italic">
                 Supports .csv, .tsv, .xlsx, .xls
               </div>
             </div>
 
             {/* Required columns hint */}
-            <div className="mt-4">
-              <p className="text-xs text-gray-500 mb-2">Expected columns:</p>
+            <div className="mt-5">
+              <p className="label-caps mb-2 text-[11px] text-muted">Expected columns:</p>
               <div className="flex flex-wrap gap-1.5">
                 {config.requiredColumns.map((c) => (
                   <span
                     key={c.key}
-                    className={`px-2 py-0.5 rounded text-xs ${
+                    className={`label-caps border px-1.5 py-0.5 text-[11px] ${
                       c.required
-                        ? "bg-orange-500/10 text-orange-400 border border-orange-500/20"
-                        : "bg-[#1a2535] text-gray-500"
+                        ? "border-ink text-ink"
+                        : "border-rule text-muted"
                     }`}
                   >
                     {c.label} {c.required && "*"}
@@ -666,41 +681,53 @@ export function UploadManager() {
                 ))}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Existing sources for this data type */}
           {existingSources.length > 0 && (
-            <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-6">
-              <h3 className="text-sm font-medium text-gray-300 mb-3">Existing Sources</h3>
+            <section className="border-t border-ink pt-4">
+              <h3 className={`${sectionHeading} mb-3`}>Existing Sources</h3>
               {deleteResult && (
-                <div className="mb-3 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2 text-xs text-green-400">
+                <p
+                  role="status"
+                  className={`mb-3 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] ${
+                    deleteResult.startsWith("Error") ? "text-accent" : "text-ink"
+                  }`}
+                >
+                  {!deleteResult.startsWith("Error") && (
+                    <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
+                  )}
                   {deleteResult}
-                </div>
+                </p>
               )}
               <div className="flex flex-wrap gap-2">
                 {existingSources.map((src) => (
-                  <div key={src} className="flex items-center gap-1.5 rounded-lg bg-[#1a2535] px-3 py-1.5">
-                    <span className="text-sm text-gray-300">{src}</span>
+                  <div key={src} className="flex items-center gap-1.5 border border-rule bg-paper-light px-3 py-1.5">
+                    <span className="font-serif text-[15px] text-ink">{src}</span>
                     {deleteConfirm === src ? (
-                      <div className="flex items-center gap-1 ml-1">
+                      <div className="ml-1 flex items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => handleDeleteSource(src)}
-                          className="text-xs text-red-400 hover:text-red-300 font-medium"
+                          className="label-caps text-[11px] text-accent hover:underline"
                         >
                           Confirm
                         </button>
                         <button
+                          type="button"
                           onClick={() => setDeleteConfirm(null)}
-                          className="text-xs text-gray-500 hover:text-gray-400"
+                          className="label-caps text-[11px] text-muted hover:text-ink"
                         >
                           Cancel
                         </button>
                       </div>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => { setDeleteConfirm(src); setDeleteResult(null); }}
-                        className="text-gray-600 hover:text-red-400 transition-colors ml-1"
+                        className="ml-1 px-1 text-muted transition-colors hover:text-accent"
                         title={`Delete all ${config.label} from ${src}`}
+                        aria-label={`Delete all ${config.label} from ${src}`}
                       >
                         ×
                       </button>
@@ -708,12 +735,13 @@ export function UploadManager() {
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           <button
+            type="button"
             onClick={reset}
-            className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
+            className={textButton}
           >
             ← Back to type selection
           </button>
@@ -722,54 +750,55 @@ export function UploadManager() {
 
       {/* ──────── STEP 3: Map Columns ──────── */}
       {step === "map-columns" && (
-        <div className="space-y-4">
-          <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-6">
-            <h2 className="text-lg font-semibold text-white mb-1">Map Columns</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              File: <span className="text-white font-medium">{fileName}</span> — {csvRows.length} rows, {csvHeaders.length} columns
-            </p>
+        <section className="border-t border-ink pt-4">
+          <h2 className={sectionHeading}>Map Columns</h2>
+          <p className="mt-1 mb-5 font-serif text-[15px] text-muted">
+            File: <span className="font-semibold text-ink">{fileName}</span> — {csvRows.length} rows, {csvHeaders.length} columns
+          </p>
 
-            <div className="space-y-3">
-              {config.requiredColumns.map((col) => (
-                <div key={col.key} className="flex items-center gap-4">
-                  <label className="w-40 text-sm text-gray-300 shrink-0">
-                    {col.label}
-                    {col.required && <span className="text-red-400 ml-1">*</span>}
-                  </label>
-                  <select
-                    value={mapping[col.key] || ""}
-                    onChange={(e) => handleMappingChange(col.key, e.target.value)}
-                    className="flex-1 max-w-xs rounded-lg border border-[#2a3a4e] bg-[#1a2535] px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
-                  >
-                    <option value="">— Select column —</option>
-                    {csvHeaders.map((h) => (
-                      <option key={h} value={h}>{h}</option>
-                    ))}
-                  </select>
-                  {mapping[col.key] && (
-                    <span className="text-xs text-green-400">✓</span>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex items-center gap-3">
-              <button
-                onClick={() => setStep("preview")}
-                disabled={!canProceed()}
-                className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                Preview Import →
-              </button>
-              <button
-                onClick={() => { setStep("upload-file"); setCsvHeaders([]); setCsvRows([]); setMapping({}); }}
-                className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
-              >
-                ← Change file
-              </button>
-            </div>
+          <div className="space-y-3">
+            {config.requiredColumns.map((col) => (
+              <div key={col.key} className="flex items-center gap-4">
+                <label htmlFor={`upload-map-${col.key}`} className="label-caps w-32 shrink-0 text-[11px] text-muted sm:w-40">
+                  {col.label}
+                  {col.required && <span className="ml-1 text-accent">*</span>}
+                </label>
+                <select
+                  id={`upload-map-${col.key}`}
+                  value={mapping[col.key] || ""}
+                  onChange={(e) => handleMappingChange(col.key, e.target.value)}
+                  className={`${inputClass} min-w-0 max-w-xs flex-1`}
+                >
+                  <option value="">— Select column —</option>
+                  {csvHeaders.map((h) => (
+                    <option key={h} value={h}>{h}</option>
+                  ))}
+                </select>
+                {mapping[col.key] && (
+                  <span className="label-caps text-[13px] text-grade-great">✓</span>
+                )}
+              </div>
+            ))}
           </div>
-        </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button
+              type="button"
+              onClick={() => setStep("preview")}
+              disabled={!canProceed()}
+              className={primaryButton}
+            >
+              Preview Import →
+            </button>
+            <button
+              type="button"
+              onClick={() => { setStep("upload-file"); setCsvHeaders([]); setCsvRows([]); setMapping({}); }}
+              className={textButton}
+            >
+              ← Change file
+            </button>
+          </div>
+        </section>
       )}
 
       {/* ──────── STEP 4: Preview ──────── */}
@@ -806,156 +835,151 @@ export function UploadManager() {
         const matchedAligns = (dataType === "pff_scores") ? ALL_PFF_ALIGN_COLS.filter((c) => csvHeaders.includes(c)).length : 0;
 
         return (
-        <div className="space-y-4">
-          <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-6">
-            <h2 className="text-lg font-semibold text-white mb-1">Preview Import</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              {config.label} — Source: <span className="text-white font-medium">{sourceName || "(none)"}</span> — {csvRows.length} rows
-            </p>
+        <section className="border-t border-ink pt-4">
+          <h2 className={sectionHeading}>Preview Import</h2>
+          <p className="mt-1 mb-5 font-serif text-[15px] text-muted">
+            {config.label} — Source: <span className="font-semibold text-ink">{sourceName || "(none)"}</span> — {csvRows.length} rows
+          </p>
 
-            {/* PFF: Show detected column stats */}
-            {dataType === "pff_scores" && (
-              <div className="mb-4 rounded-lg border border-[#2a3a4e] bg-[#1a2535] p-4">
-                <h3 className="text-sm font-semibold text-white mb-2">Detected PFF Columns</h3>
-                <div className="flex gap-6 text-sm">
-                  <div>
-                    <span className="text-gray-400">Total columns: </span>
-                    <span className="text-white font-medium">{csvHeaders.length}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Metric columns matched: </span>
-                    <span className={`font-medium ${matchedMetrics > 0 ? "text-green-400" : "text-red-400"}`}>{matchedMetrics} / {ALL_PFF_METRIC_COLS.length}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-400">Alignment columns matched: </span>
-                    <span className={`font-medium ${matchedAligns > 0 ? "text-green-400" : "text-red-400"}`}>{matchedAligns} / {ALL_PFF_ALIGN_COLS.length}</span>
-                  </div>
+          {/* PFF: Show detected column stats */}
+          {dataType === "pff_scores" && (
+            <div className="mb-5 border border-rule bg-paper-light p-4">
+              <h3 className={`${sectionHeading} mb-2`}>Detected PFF Columns</h3>
+              <div className="flex flex-wrap gap-x-6 gap-y-1 font-serif text-[15px] tabular-nums">
+                <div>
+                  <span className="text-muted">Total columns: </span>
+                  <span className="font-semibold text-ink">{csvHeaders.length}</span>
                 </div>
-                {matchedMetrics === 0 && (
-                  <p className="mt-2 text-xs text-red-400">Warning: No PFF metric columns were detected. Check that your column headers match the expected PFF format.</p>
-                )}
+                <div>
+                  <span className="text-muted">Metric columns matched: </span>
+                  <span className={`font-semibold ${matchedMetrics > 0 ? "text-grade-great" : "text-accent"}`}>{matchedMetrics} / {ALL_PFF_METRIC_COLS.length}</span>
+                </div>
+                <div>
+                  <span className="text-muted">Alignment columns matched: </span>
+                  <span className={`font-semibold ${matchedAligns > 0 ? "text-grade-great" : "text-accent"}`}>{matchedAligns} / {ALL_PFF_ALIGN_COLS.length}</span>
+                </div>
               </div>
-            )}
+              {matchedMetrics === 0 && (
+                <p className="mt-2 font-serif text-sm text-accent">Warning: No PFF metric columns were detected. Check that your column headers match the expected PFF format.</p>
+              )}
+            </div>
+          )}
 
-            {/* Preview table */}
-            <div className="overflow-x-auto rounded-lg border border-[#2a3a4e]">
-              <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="bg-[#1a2535] border-b border-[#2a3a4e]">
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-400">#</th>
+          {/* Preview table */}
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse font-serif tabular-nums">
+              <thead>
+                <tr className="border-b-[1.5px] border-ink">
+                  <th scope="col" className={`${previewTh} text-muted`}>#</th>
+                  {config.requiredColumns.map((col) => (
+                    mapping[col.key] && (
+                      <th key={col.key} scope="col" className={`${previewTh} text-muted`}>
+                        {col.label}
+                      </th>
+                    )
+                  ))}
+                  {extraPreviewCols.map((col) => (
+                    <th key={col} scope="col" className={`${previewTh} text-grade-elite`}>
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
+                {csvRows.slice(0, 20).map((row, i) => (
+                  <tr key={i} className="board-row border-b border-rule">
+                    <td className="py-1.5 pr-4 text-sm text-muted">{i + 1}</td>
                     {config.requiredColumns.map((col) => (
                       mapping[col.key] && (
-                        <th key={col.key} className="px-3 py-2 text-left text-xs font-medium text-gray-400">
-                          {col.label}
-                        </th>
+                        <td key={col.key} className="py-1.5 pr-4 text-sm text-ink">
+                          {row[mapping[col.key]] || <span className="text-muted">—</span>}
+                        </td>
                       )
                     ))}
                     {extraPreviewCols.map((col) => (
-                      <th key={col} className="px-3 py-2 text-left text-xs font-medium text-blue-400">
-                        {col}
-                      </th>
+                      <td key={col} className="py-1.5 pr-4 text-sm text-grade-elite">
+                        {row[col] || <span className="text-muted">—</span>}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {csvRows.slice(0, 20).map((row, i) => (
-                    <tr key={i} className="border-b border-[#2a3a4e]/50 hover:bg-[#1a2535]/50">
-                      <td className="px-3 py-1.5 text-gray-600">{i + 1}</td>
-                      {config.requiredColumns.map((col) => (
-                        mapping[col.key] && (
-                          <td key={col.key} className="px-3 py-1.5 text-gray-300">
-                            {row[mapping[col.key]] || <span className="text-gray-600">—</span>}
-                          </td>
-                        )
-                      ))}
-                      {extraPreviewCols.map((col) => (
-                        <td key={col} className="px-3 py-1.5 text-blue-300">
-                          {row[col] || <span className="text-gray-600">—</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {csvRows.length > 20 && (
-              <p className="mt-2 text-xs text-gray-600">
-                Showing 20 of {csvRows.length} rows
-              </p>
-            )}
-
-            <div className="mt-6 flex items-center gap-3">
-              <button
-                onClick={handleImport}
-                disabled={importing}
-                className="rounded-lg bg-green-600 px-5 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors flex items-center gap-2"
-              >
-                {importing ? (
-                  <>
-                    <span className="animate-spin">⏳</span> Importing...
-                  </>
-                ) : (
-                  <>🚀 Import {csvRows.length} Rows</>
-                )}
-              </button>
-              <button
-                onClick={() => setStep("map-columns")}
-                disabled={importing}
-                className="text-sm text-gray-500 hover:text-gray-300 transition-colors disabled:opacity-50"
-              >
-                ← Edit Mapping
-              </button>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+          {csvRows.length > 20 && (
+            <p className="mt-2 font-serif text-sm italic text-muted">
+              Showing 20 of {csvRows.length} rows
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button
+              type="button"
+              onClick={handleImport}
+              disabled={importing}
+              className={primaryButton}
+            >
+              {importing ? "Importing..." : `Import ${csvRows.length} Rows`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("map-columns")}
+              disabled={importing}
+              className={textButton}
+            >
+              ← Edit Mapping
+            </button>
+          </div>
+        </section>
         );
       })()}
 
       {/* ──────── STEP 5: Done ──────── */}
       {step === "done" && result && (
-        <div className="space-y-4">
-          <div className={`rounded-xl border p-6 ${
-            result.errors.length === 0
-              ? "border-green-500/30 bg-green-500/5"
-              : "border-yellow-500/30 bg-yellow-500/5"
-          }`}>
-            <h2 className="text-lg font-semibold text-white mb-4">
-              {result.errors.length === 0 ? "✅ Import Complete" : "⚠️ Import Complete with Warnings"}
+        <div className="space-y-6">
+          <section className="border-t border-ink pt-4">
+            <h2 className="font-serif text-2xl text-ink">
+              {result.errors.length === 0 ? (
+                <><span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>Import Complete</>
+              ) : (
+                <><span className="label-caps mr-2 text-[11px] text-grade-good">Warning</span>Import Complete with Warnings</>
+              )}
             </h2>
 
-            <div className="grid grid-cols-3 gap-4 mb-4">
-              <div className="rounded-lg bg-[#0d1320] p-4 text-center">
-                <div className="text-2xl font-bold text-green-400">{result.inserted}</div>
-                <div className="text-xs text-gray-500 mt-1">Inserted</div>
+            <dl className="mt-4 grid max-w-md grid-cols-3 gap-x-6 border-y border-rule py-4">
+              <div>
+                <dt className="label-caps text-[11px] text-muted">Inserted</dt>
+                <dd className="mt-1 font-serif text-[28px] leading-none tabular-nums text-grade-great">{result.inserted}</dd>
               </div>
-              <div className="rounded-lg bg-[#0d1320] p-4 text-center">
-                <div className="text-2xl font-bold text-blue-400">{result.updated}</div>
-                <div className="text-xs text-gray-500 mt-1">Updated</div>
+              <div>
+                <dt className="label-caps text-[11px] text-muted">Updated</dt>
+                <dd className="mt-1 font-serif text-[28px] leading-none tabular-nums text-grade-elite">{result.updated}</dd>
               </div>
-              <div className="rounded-lg bg-[#0d1320] p-4 text-center">
-                <div className="text-2xl font-bold text-gray-400">{result.skipped}</div>
-                <div className="text-xs text-gray-500 mt-1">Skipped</div>
+              <div>
+                <dt className="label-caps text-[11px] text-muted">Skipped</dt>
+                <dd className="mt-1 font-serif text-[28px] leading-none tabular-nums text-muted">{result.skipped}</dd>
               </div>
-            </div>
+            </dl>
 
             {result.errors.length > 0 && (
-              <div className="mt-4">
-                <h3 className="text-sm font-medium text-yellow-400 mb-2">
-                  Errors ({result.errors.length})
+              <div className="mt-5">
+                <h3 className={`${sectionHeading} mb-2`}>
+                  <span className="text-grade-good">Errors ({result.errors.length})</span>
                 </h3>
-                <div className="max-h-40 overflow-y-auto rounded-lg bg-[#0a0f1a] p-3 text-xs text-gray-400 space-y-1">
+                <div className="max-h-40 space-y-1 overflow-y-auto border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">
                   {result.errors.map((err, i) => (
                     <div key={i}>{err}</div>
                   ))}
                 </div>
               </div>
             )}
-          </div>
+          </section>
 
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={reset}
-              className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 transition-colors"
+              className={primaryButton}
             >
               ↩ Upload More Data
             </button>

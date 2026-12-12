@@ -58,6 +58,7 @@ function SortableRow({
     transform,
     transition,
     isDragging,
+    isOver,
   } = useSortable({ id: entry.id });
 
   const style = {
@@ -71,17 +72,24 @@ function SortableRow({
     <tr
       ref={setNodeRef}
       style={style}
-      className={`border-b border-[#2a3a4e] ${isDragging ? "bg-[#1f2b3d]" : "board-row"}`}
+      className={`border-b border-rule ${
+        isDragging
+          ? "bg-paper-deep"
+          : isOver
+            ? "bg-paper-deep border-t-2 border-t-ink"
+            : "board-row"
+      }`}
     >
       {/* Drag handle */}
-      <td className="px-2 py-2.5 w-10">
+      <td className="w-10 py-2 pr-2">
         <button
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing p-1 text-gray-600 hover:text-gray-400 touch-none"
+          className="cursor-grab active:cursor-grabbing p-1 text-muted hover:text-ink touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
           title="Drag to reorder"
         >
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+          <span className="sr-only">Drag to reorder {entry.playerName}</span>
+          <svg aria-hidden="true" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
             <circle cx="9" cy="6" r="1.5" />
             <circle cx="15" cy="6" r="1.5" />
             <circle cx="9" cy="12" r="1.5" />
@@ -91,28 +99,30 @@ function SortableRow({
           </svg>
         </button>
       </td>
-      <td className="px-3 py-2.5 text-gray-500 text-sm w-12 text-center font-mono">
+      <td className="w-12 py-2 pr-3 text-center text-[15px] text-muted">
         {index + 1}
       </td>
-      <td className="px-3 py-2.5">
+      <td className="py-2 pr-3">
         <a
           href={`/player/${entry.slug}`}
           target="_blank"
-          className="font-medium text-white hover:text-orange-400 transition-colors"
+          className="text-[15px] font-semibold text-ink hover:text-accent transition-colors"
         >
           {entry.playerName}
         </a>
       </td>
-      <td className="px-3 py-2.5 text-gray-400 text-sm">{entry.position ?? "—"}</td>
-      <td className="px-3 py-2.5 text-gray-400 text-sm hidden sm:table-cell">{entry.college ?? "—"}</td>
-      <td className="px-3 py-2.5 text-right w-16">
+      <td className="py-2 pr-3"><span className="label-caps text-[13px] text-ink">{entry.position ?? <span className="text-muted">—</span>}</span></td>
+      <td className="label-caps hidden py-2 pr-3 text-[11px] text-muted sm:table-cell">{entry.college ?? "—"}</td>
+      <td className="w-16 py-2 text-right">
         <button
+          type="button"
           onClick={() => onRemove(entry.id)}
           disabled={removing === entry.id}
-          className="text-gray-600 hover:text-red-400 transition-colors disabled:opacity-30"
+          className="p-1 text-muted hover:text-accent transition-colors disabled:cursor-not-allowed disabled:opacity-30"
           title="Remove from board"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span className="sr-only">Remove {entry.playerName} from board</span>
+          <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -154,15 +164,8 @@ function PlayerSearch({
   return (
     <div className="relative">
       <div className="flex gap-2">
-        <div className="relative flex-1">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+        <label className="relative block flex-1">
+          <span className="sr-only">Search player to add</span>
           <input
             type="text"
             placeholder="Search player to add…"
@@ -170,19 +173,19 @@ function PlayerSearch({
             onChange={(e) => handleSearch(e.target.value)}
             onFocus={() => results.length > 0 && setOpen(true)}
             onBlur={() => setTimeout(() => setOpen(false), 200)}
-            className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] pl-10 pr-4 py-2 text-sm text-white placeholder-gray-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition-colors"
+            className="w-full border-0 border-b border-ink bg-transparent py-2 pl-0.5 pr-8 font-serif text-base italic text-ink placeholder:text-faint transition-colors focus:border-accent focus:outline-none"
           />
           {searching && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
+            <span className="absolute right-1 top-1/2 -translate-y-1/2 font-serif text-sm text-muted">
               …
-            </div>
+            </span>
           )}
-        </div>
+        </label>
       </div>
 
       {/* Dropdown */}
       {open && results.length > 0 && (
-        <div className="absolute z-40 mt-1 w-full rounded-lg border border-[#2a3a4e] bg-[#1a2332] shadow-xl max-h-60 overflow-y-auto">
+        <div className="absolute z-40 mt-1 w-full max-h-60 overflow-y-auto border border-rule bg-paper-light">
           {results.map((p) => (
             <button
               key={p.slug}
@@ -194,20 +197,20 @@ function PlayerSearch({
                 setResults([]);
                 setOpen(false);
               }}
-              className="w-full text-left px-4 py-2.5 text-sm hover:bg-[#1f2b3d] transition-colors flex items-center justify-between border-b border-[#2a3a4e] last:border-0 disabled:opacity-50"
+              className="flex w-full items-center justify-between gap-3 border-b border-rule px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>
-                <span className="text-white font-medium">{p.name}</span>
-                {p.position && <span className="text-gray-500 ml-2">{p.position}</span>}
+                <span className="font-serif text-[15px] font-semibold text-ink">{p.name}</span>
+                {p.position && <span className="label-caps ml-2 text-[12px] text-ink">{p.position}</span>}
               </span>
-              <span className="text-gray-600 text-xs">{p.college}</span>
+              <span className="label-caps text-[11px] text-muted">{p.college}</span>
             </button>
           ))}
         </div>
       )}
 
       {open && query.length >= 2 && results.length === 0 && !searching && (
-        <div className="absolute z-40 mt-1 w-full rounded-lg border border-[#2a3a4e] bg-[#1a2332] shadow-xl px-4 py-3 text-sm text-gray-500">
+        <div className="absolute z-40 mt-1 w-full border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] italic text-muted">
           No players found
         </div>
       )}
@@ -293,13 +296,17 @@ export function SortableBoardEditor({
     setRemoving(null);
   }
 
+  const th = "label-caps pb-2.5 text-left text-[11px] font-semibold text-muted";
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-white">{boardLabel}</h2>
-          <span className="text-xs text-gray-500">{entries.length} players</span>
-          {saving && <span className="text-xs text-orange-400 animate-pulse">Saving…</span>}
+      <div className="mb-4 flex items-center justify-between border-t border-ink pt-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="font-serif text-2xl font-semibold text-ink">{boardLabel}</h2>
+          <span className="font-serif text-[15px] italic tabular-nums text-muted">{entries.length} players</span>
+          <span aria-live="polite">
+            {saving && <span className="font-serif text-sm italic text-muted animate-pulse">Saving…</span>}
+          </span>
         </div>
       </div>
 
@@ -308,30 +315,37 @@ export function SortableBoardEditor({
         <PlayerSearch onAdd={handleAdd} adding={adding} draftYear={draftYear} />
       </div>
 
-      {feedback && (
-        <div
-          className={`mb-3 rounded-lg px-4 py-2 text-sm ${
-            feedback.type === "error"
-              ? "bg-red-500/10 border border-red-500/30 text-red-400"
-              : "bg-green-500/10 border border-green-500/30 text-green-400"
-          }`}
-        >
-          {feedback.message}
-        </div>
-      )}
+      <div aria-live="polite">
+        {feedback && (
+          <div
+            role={feedback.type === "error" ? "alert" : undefined}
+            className="mb-3 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink"
+          >
+            <span
+              className={`label-caps mr-2 text-[11px] ${
+                feedback.type === "error" ? "text-accent" : "text-grade-great"
+              }`}
+            >
+              {feedback.type === "error" ? "Error" : "Done"}
+            </span>
+            {feedback.message}
+          </div>
+        )}
+      </div>
 
       {/* Board table */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] overflow-hidden">
+      <div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full border-collapse font-serif tabular-nums">
+            <caption className="sr-only">{boardLabel}</caption>
             <thead>
-              <tr className="border-b border-[#2a3a4e] text-left text-xs text-gray-500 uppercase tracking-wider">
-                <th className="px-2 py-2.5 w-10"></th>
-                <th className="px-3 py-2.5 w-12 text-center">#</th>
-                <th className="px-3 py-2.5">Player</th>
-                <th className="px-3 py-2.5">Pos</th>
-                <th className="px-3 py-2.5 hidden sm:table-cell">School</th>
-                <th className="px-3 py-2.5 w-16"></th>
+              <tr className="border-b-[1.5px] border-ink">
+                <th scope="col" className={`${th} w-10 pr-2`}><span className="sr-only">Drag handle</span></th>
+                <th scope="col" className={`${th} w-12 pr-3 text-center`}>#</th>
+                <th scope="col" className={`${th} pr-3`}>Player</th>
+                <th scope="col" className={`${th} pr-3`}>Pos</th>
+                <th scope="col" className={`${th} hidden pr-3 sm:table-cell`}>School</th>
+                <th scope="col" className={`${th} w-16`}><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <DndContext
@@ -343,7 +357,7 @@ export function SortableBoardEditor({
                 items={entries.map((e) => e.id)}
                 strategy={verticalListSortingStrategy}
               >
-                <tbody>
+                <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-b-ink">
                   {entries.map((entry, i) => (
                     <SortableRow
                       key={entry.id}
@@ -360,7 +374,7 @@ export function SortableBoardEditor({
         </div>
 
         {entries.length === 0 && (
-          <div className="px-4 py-8 text-center text-gray-500 text-sm">
+          <div className="border-b-[1.5px] border-ink px-4 py-10 text-center font-serif text-[15px] italic text-muted">
             No players on this board yet. Use the search above to add players.
           </div>
         )}

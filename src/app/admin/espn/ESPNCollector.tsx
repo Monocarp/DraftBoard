@@ -82,13 +82,13 @@ export function ESPNCollector() {
   const analysed = split ? [...split.details.values()].filter((d) => d.analysis).length : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-3 text-sm text-gray-300">
-        <h2 className="text-lg font-semibold text-white">Collect from ESPN</h2>
-        <p className="text-xs text-gray-500">
+    <div className="space-y-10">
+      <section className="space-y-3 border-t border-ink pt-4">
+        <h2 className="label-caps text-[13px] text-ink">Collect from ESPN</h2>
+        <p className="max-w-3xl font-serif text-[15px] leading-relaxed text-muted">
           ESPN blocks requests from servers, so the list is read in your own browser. Drag the button below to your
           bookmarks bar once. Then open{" "}
-          <a href="https://www.espn.com/nfl/draft/bestavailable" target="_blank" rel="noreferrer" className="text-blue-400 hover:underline">
+          <a href="https://www.espn.com/nfl/draft/bestavailable" target="_blank" rel="noreferrer" className="text-ink underline decoration-rule underline-offset-2 transition-colors hover:text-accent hover:decoration-accent">
             ESPN&apos;s best available page
           </a>{" "}
           and click the bookmark. A box on ESPN&apos;s page reads every page of the list and each player&apos;s pre-draft analysis (under a minute), then &quot;Send to
@@ -96,10 +96,11 @@ export function ESPNCollector() {
           data&quot; there and paste it here.
         </p>
         <div className="flex flex-wrap items-center gap-3">
+          {/* Plain serif label (no label-caps) so the text on the button is exactly the bookmark's name. */}
           <a
             ref={linkRef}
             onClick={(e) => e.preventDefault()}
-            className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white cursor-grab"
+            className="inline-flex cursor-grab items-center border-[1.5px] border-ink bg-paper-light px-4 py-2 font-serif text-base font-semibold text-ink transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:cursor-grabbing"
             title="Drag me to your bookmarks bar"
           >
             ESPN → Draft board
@@ -107,37 +108,38 @@ export function ESPNCollector() {
           <button
             onClick={async () => { await navigator.clipboard.writeText(href); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             disabled={!href}
-            className="rounded-lg border border-[#2a3a4e] px-3 py-2 text-xs text-gray-300 hover:bg-[#2a3a4e] transition-colors"
+            className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
           >
             {copied ? "Copied" : "Copy bookmarklet code"}
           </button>
         </div>
 
-        <details className="text-xs">
-          <summary className="cursor-pointer text-gray-400">Paste copied data instead</summary>
+        <details>
+          <summary className="cursor-pointer font-serif text-sm text-muted transition-colors hover:text-ink">Paste copied data instead</summary>
           <div className="mt-2 space-y-2">
             <textarea
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}
               rows={3}
+              aria-label="Copied data"
               placeholder="Paste what “Copy data” copied on ESPN's page"
-              className="w-full rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-2 font-mono text-[11px] text-gray-300"
+              className="w-full border border-rule bg-paper-light px-3 py-2 font-mono text-[12.5px] leading-relaxed text-ink placeholder:font-serif placeholder:italic placeholder:text-faint focus:border-ink focus:outline-none"
             />
             <button
               onClick={usePasted}
               disabled={!pasted.trim()}
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
             >
               Use pasted data
             </button>
-            {pasteError && <p className="text-red-400">{pasteError}</p>}
+            {pasteError && <p role="alert" className="font-serif text-[15px] text-accent">{pasteError}</p>}
           </div>
         </details>
-      </div>
+      </section>
 
       {collected ? (
-        <div className="space-y-2">
-          <p className="text-xs text-gray-500">
+        <div className="space-y-3">
+          <p className="font-serif text-sm italic text-muted">
             Received {rows} players from ESPN{typeof collected.data.pages === "number" ? ` (${collected.data.pages} pages)` : ""},
             {" "}{analysed} with pre-draft analysis.
           </p>
@@ -162,7 +164,7 @@ export function ESPNCollector() {
           />
         </div>
       ) : (
-        <p className="text-xs text-gray-500">Waiting for data from ESPN&apos;s page…</p>
+        <p className="font-serif text-[15px] italic text-muted">Waiting for data from ESPN&apos;s page…</p>
       )}
     </div>
   );

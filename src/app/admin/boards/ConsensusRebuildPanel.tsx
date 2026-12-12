@@ -69,14 +69,20 @@ export function ConsensusRebuildPanel({
 
   if (!open) {
     return (
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <button
+          type="button"
           onClick={() => setOpen(true)}
-          className="rounded-md border border-[#2a3a4e] bg-[#0d1320] px-3 py-1.5 text-sm text-gray-300 hover:text-white hover:border-orange-500/50 transition-colors"
+          className="label-caps border border-ink px-3 py-2 text-[12px] text-ink transition-colors hover:bg-paper-deep"
         >
           Rebuild from consensus rankings…
         </button>
-        {done && <span className="text-sm text-green-400">{done}</span>}
+        {done && (
+          <span aria-live="polite" className="font-serif text-[15px] text-ink">
+            <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
+            {done}
+          </span>
+        )}
       </div>
     );
   }
@@ -86,22 +92,22 @@ export function ConsensusRebuildPanel({
   const selectedCount = preview ? preview.sources.filter((s) => (sources ?? []).includes(s.source)).length : 0;
 
   return (
-    <div className="mb-6 rounded-lg border border-[#2a3a4e] bg-[#0d1320] p-4">
+    <section className="mb-10 border-t border-ink pt-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-sm font-semibold text-white">Rebuild the {draftYear} consensus board from the consensus rankings</h2>
-          <p className="mt-1 text-xs text-gray-500">
+          <h2 className="label-caps text-[13px] text-ink">Rebuild the {draftYear} consensus board from the consensus rankings</h2>
+          <p className="mt-1 max-w-3xl font-serif text-sm italic text-muted">
             Uses the Rankings page&apos;s consensus formula (each source&apos;s rank as a percentile of its list, weighted by
             tier). Preview first; nothing changes until you replace the board.
           </p>
         </div>
-        <button onClick={() => { setOpen(false); setConfirming(false); }} className="text-xs text-gray-500 hover:text-white">
+        <button type="button" onClick={() => { setOpen(false); setConfirming(false); }} className="label-caps shrink-0 px-1 py-1 text-[11px] text-muted transition-colors hover:text-ink">
           Close
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-end gap-4">
-        <label className="text-xs text-gray-400">
+      <div className="mt-4 flex flex-wrap items-end gap-4">
+        <label className="label-caps text-[11px] text-muted">
           Top
           <input
             type="number"
@@ -109,15 +115,15 @@ export function ConsensusRebuildPanel({
             max={500}
             value={count}
             onChange={(e) => { setCount(Math.max(1, Math.min(500, Number(e.target.value) || 1))); change(); }}
-            className="ml-2 w-20 rounded border border-[#2a3a4e] bg-[#111827] px-2 py-1 text-sm text-white"
+            className="ml-2 w-20 border border-rule bg-paper-light px-2 py-1 font-serif text-[15px] text-ink focus:border-ink focus:outline-none tabular-nums"
           />
         </label>
-        <label className="text-xs text-gray-400">
+        <label className="label-caps text-[11px] text-muted">
           Ranked by at least
           <select
             value={minSources}
             onChange={(e) => { setMinSources(Number(e.target.value)); change(); }}
-            className="ml-2 rounded border border-[#2a3a4e] bg-[#111827] px-2 py-1 text-sm text-white"
+            className="ml-2 border border-rule bg-paper-light px-2 py-1 font-serif text-[15px] text-ink focus:border-ink focus:outline-none"
           >
             {[1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>{n} selected source{n > 1 ? "s" : ""}</option>
@@ -125,9 +131,10 @@ export function ConsensusRebuildPanel({
           </select>
         </label>
         <button
+          type="button"
           onClick={runPreview}
           disabled={busy !== null}
-          className="rounded-md bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+          className="label-caps bg-ink px-4 py-2 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
         >
           {busy === "preview" ? "Working…" : preview ? "Preview again" : "Preview"}
         </button>
@@ -135,67 +142,79 @@ export function ConsensusRebuildPanel({
 
       {preview && (
         <div className="mt-3">
-          <div className="text-xs text-gray-400 mb-1">
+          <div className="mb-1.5 font-serif text-sm italic text-muted">
             Sources ({selectedCount} selected; the Rankings page&apos;s defaults are checked first time):
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap gap-x-5 gap-y-1.5">
             {preview.sources.map((s) => (
-              <label key={s.source} className="flex items-center gap-1.5 text-xs text-gray-300">
+              <label key={s.source} className="flex items-center gap-1.5 font-serif text-sm text-ink">
                 <input
                   type="checkbox"
+                  className="accent-ink"
                   checked={(sources ?? []).includes(s.source)}
                   onChange={() => toggleSource(s.source)}
                 />
                 {s.source}
-                <span className="text-gray-600">{s.players} ranked · weight {s.weight}</span>
+                <span className="italic tabular-nums text-muted">{s.players} ranked · weight {s.weight}</span>
               </label>
             ))}
           </div>
         </div>
       )}
 
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-      {done && <p className="mt-3 text-sm text-green-400">{done}</p>}
+      {error && (
+        <p role="alert" className="mt-3 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+          {error}
+        </p>
+      )}
+      {done && (
+        <p aria-live="polite" className="mt-3 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-grade-great">Done</span>
+          {done}
+        </p>
+      )}
 
       {preview && (
         <div className="mt-4">
-          {dirty && <p className="mb-2 text-xs text-yellow-400">Settings changed: preview again before replacing the board.</p>}
-          <p className="text-sm text-gray-300">
+          {dirty && <p className="mb-2 font-serif text-sm text-grade-good">Settings changed: preview again before replacing the board.</p>}
+          <p className="font-serif text-[15px] text-ink">
             {preview.picks.length} players (of {preview.eligible} with a consensus rank).{" "}
             {singleSource > 0 && <>{singleSource} are ranked by only one selected source. </>}
             {added} aren&apos;t on the board now.{" "}
             {preview.current > 0 && (
               <>
                 {preview.leaving.length} of the {preview.current} on the board now would leave
-                {preview.leaving.length > 0 && <span className="text-gray-500">: {preview.leaving.join(", ")}</span>}.
+                {preview.leaving.length > 0 && <span className="text-muted">: {preview.leaving.join(", ")}</span>}.
               </>
             )}
           </p>
 
-          <div className="mt-3 max-h-96 overflow-y-auto rounded border border-[#2a3a4e]">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-[#111827] text-xs text-gray-500">
+          <div className="mt-3 max-h-96 overflow-y-auto border border-rule bg-paper-light">
+            <table className="w-full border-separate border-spacing-0 font-serif tabular-nums">
+              <caption className="sr-only">Consensus board preview</caption>
+              <thead>
                 <tr>
-                  <th className="px-2 py-1.5 text-left w-12">#</th>
-                  <th className="px-2 py-1.5 text-left">Player</th>
-                  <th className="px-2 py-1.5 text-left">Pos</th>
-                  <th className="px-2 py-1.5 text-left">School</th>
-                  <th className="px-2 py-1.5 text-right">Score</th>
-                  <th className="px-2 py-1.5 text-right">Sources</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted w-12 text-left">#</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted text-left">Player</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted text-left">Pos</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted text-left">School</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted text-right">Score</th>
+                  <th scope="col" className="label-caps sticky top-0 border-b-[1.5px] border-ink bg-paper-light px-2 py-1.5 text-[11px] font-semibold text-muted text-right">Sources</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="[&>tr:last-child>td]:border-b-0">
                 {preview.picks.map((p, i) => (
-                  <tr key={p.playerId} className="border-t border-[#1f2b3d]">
-                    <td className="px-2 py-1 text-gray-500">{i + 1}</td>
-                    <td className="px-2 py-1 text-white">
+                  <tr key={p.playerId} className="board-row">
+                    <td className="border-b border-rule px-2 py-1.5 text-sm text-muted">{i + 1}</td>
+                    <td className="border-b border-rule px-2 py-1.5 text-[15px] font-semibold text-ink">
                       {p.name}
-                      {!p.onBoard && <span className="ml-2 text-[10px] uppercase text-green-400">new</span>}
+                      {!p.onBoard && <span className="label-caps ml-2 text-[11px] font-semibold text-grade-great">new</span>}
                     </td>
-                    <td className="px-2 py-1 text-gray-400">{p.position ?? ""}</td>
-                    <td className="px-2 py-1 text-gray-400">{p.college ?? ""}</td>
-                    <td className="px-2 py-1 text-right text-gray-300">{(p.score * 100).toFixed(1)}</td>
-                    <td className={`px-2 py-1 text-right ${p.sourceCount === 1 ? "text-yellow-400" : "text-gray-300"}`}>{p.sourceCount}</td>
+                    <td className="label-caps border-b border-rule px-2 py-1.5 text-[12px] text-ink">{p.position ?? ""}</td>
+                    <td className="label-caps border-b border-rule px-2 py-1.5 text-[11px] text-muted">{p.college ?? ""}</td>
+                    <td className="border-b border-rule px-2 py-1.5 text-right text-[15px] text-ink">{(p.score * 100).toFixed(1)}</td>
+                    <td className={`border-b border-rule px-2 py-1.5 text-right text-[15px] ${p.sourceCount === 1 ? "font-semibold text-grade-good" : "text-ink"}`}>{p.sourceCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -205,25 +224,27 @@ export function ConsensusRebuildPanel({
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {!confirming ? (
               <button
+                type="button"
                 onClick={() => setConfirming(true)}
                 disabled={busy !== null || dirty || preview.picks.length === 0}
-                className="rounded-md border border-orange-500/60 px-3 py-1.5 text-sm font-semibold text-orange-400 hover:bg-orange-500/10 disabled:opacity-50"
+                className="label-caps border border-accent px-4 py-2 text-[13px] text-accent transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
               >
                 Replace the {draftYear} consensus board…
               </button>
             ) : (
               <>
-                <span className="text-sm text-gray-300">
+                <span className="font-serif text-[15px] text-ink">
                   Replace all {preview.current} entries with these {preview.picks.length}? This can&apos;t be undone here.
                 </span>
                 <button
+                  type="button"
                   onClick={runRebuild}
                   disabled={busy !== null}
-                  className="rounded-md bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="label-caps bg-accent px-4 py-2 text-[13px] text-paper transition-colors hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent"
                 >
                   {busy === "rebuild" ? "Replacing…" : "Yes, replace it"}
                 </button>
-                <button onClick={() => setConfirming(false)} className="text-sm text-gray-400 hover:text-white">
+                <button type="button" onClick={() => setConfirming(false)} className="label-caps px-1 py-2 text-[13px] text-muted transition-colors hover:text-ink">
                   Cancel
                 </button>
               </>
@@ -231,6 +252,6 @@ export function ConsensusRebuildPanel({
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

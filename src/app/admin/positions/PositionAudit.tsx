@@ -82,100 +82,110 @@ export function PositionAudit() {
     setFixingAll(false);
   };
 
+  const th = "label-caps pb-2.5 pr-4 text-left text-[11px] font-semibold text-muted";
+
   return (
     <div className="space-y-6">
       {/* Header + Audit button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-gray-400">
+          <p className="max-w-3xl font-serif text-base italic text-muted">
             Scan all players for non-canonical position labels and fix them.
           </p>
         </div>
         <button
+          type="button"
           onClick={handleAudit}
           disabled={auditing}
-          className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+          className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
         >
           {auditing ? "Scanning..." : "Run Audit"}
         </button>
       </div>
 
       {/* Feedback */}
-      {feedback && (
-        <div
-          className={`rounded-lg px-4 py-3 text-sm ${
-            feedback.type === "success"
-              ? "bg-green-500/10 border border-green-500/20 text-green-400"
-              : "bg-red-500/10 border border-red-500/20 text-red-400"
-          }`}
-        >
-          {feedback.msg}
-        </div>
-      )}
+      <div aria-live="polite">
+        {feedback && (
+          <div
+            role={feedback.type === "error" ? "alert" : undefined}
+            className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink"
+          >
+            <span
+              className={`label-caps mr-2 text-[11px] ${
+                feedback.type === "success" ? "text-grade-great" : "text-accent"
+              }`}
+            >
+              {feedback.type === "success" ? "Done" : "Error"}
+            </span>
+            {feedback.msg}
+          </div>
+        )}
+      </div>
 
       {/* Results */}
       {result && (
         <div className="space-y-4">
           {/* Summary */}
-          <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-4">
-            <div className="flex flex-wrap gap-6 text-sm">
-              <div>
-                <span className="text-gray-400">Total players:</span>{" "}
-                <span className="text-white font-medium">{result.totalPlayers}</span>
-              </div>
-              <div>
-                <span className="text-gray-400">Non-canonical:</span>{" "}
-                <span className={`font-medium ${result.nonCanonicalCount > 0 ? "text-yellow-400" : "text-green-400"}`}>
-                  {result.nonCanonicalCount}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-400">No position:</span>{" "}
-                <span className="text-gray-500">{result.nullCount}</span>
-              </div>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-rule py-3">
+            <div>
+              <dt className="label-caps text-[11px] text-muted">Total players:</dt>
+              <dd className="font-serif text-xl tabular-nums text-ink">{result.totalPlayers}</dd>
             </div>
-          </div>
+            <div>
+              <dt className="label-caps text-[11px] text-muted">Non-canonical:</dt>
+              <dd className={`font-serif text-xl font-semibold tabular-nums ${result.nonCanonicalCount > 0 ? "text-grade-good" : "text-grade-great"}`}>
+                {result.nonCanonicalCount}
+              </dd>
+            </div>
+            <div>
+              <dt className="label-caps text-[11px] text-muted">No position:</dt>
+              <dd className="font-serif text-xl tabular-nums text-muted">{result.nullCount}</dd>
+            </div>
+          </dl>
 
           {result.mismatches.length === 0 ? (
-            <div className="rounded-lg bg-green-500/10 border border-green-500/20 px-4 py-3 text-sm text-green-400">
-              ✓ All player positions use canonical labels.
+            <div className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <span className="label-caps mr-2 text-[11px] text-grade-great">✓ Done</span>
+              All player positions use canonical labels.
             </div>
           ) : (
             <>
               {/* Fix All button */}
               <div className="flex justify-end">
                 <button
+                  type="button"
                   onClick={handleFixAll}
                   disabled={fixingAll || !!fixing}
-                  className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+                  className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
                 >
                   {fixingAll ? "Fixing All..." : `Fix All (${result.mismatches.length} labels)`}
                 </button>
               </div>
 
               {/* Mismatch table */}
-              <div className="rounded-xl border border-[#2a3a4e] overflow-hidden">
-                <table className="min-w-full text-sm">
+              <div className="overflow-x-auto">
+                <table className="min-w-full border-collapse font-serif tabular-nums">
+                  <caption className="sr-only">Non-canonical position labels</caption>
                   <thead>
-                    <tr className="bg-[#0d1320] border-b border-[#2a3a4e]">
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Current</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">→</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Canonical</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-400">Players</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-400">Examples</th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-400 w-24"></th>
+                    <tr className="border-b-[1.5px] border-ink">
+                      <th scope="col" className={th}>Current</th>
+                      <th scope="col" className={th}><span aria-hidden="true">→</span><span className="sr-only">Maps to</span></th>
+                      <th scope="col" className={th}>Canonical</th>
+                      <th scope="col" className={`${th} text-right`}>Players</th>
+                      <th scope="col" className={th}>Examples</th>
+                      <th scope="col" className={`${th} w-24 pr-0 text-right`}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
                     {result.mismatches.map((m) => (
-                      <tr key={m.raw} className="border-b border-[#2a3a4e]/50 hover:bg-[#0d1320]/50">
-                        <td className="px-4 py-2.5">
-                          <span className="rounded bg-red-500/10 border border-red-500/20 px-2 py-0.5 text-xs text-red-400 font-mono">
+                      <tr key={m.raw} className="board-row border-b border-rule">
+                        <td className="py-2 pr-4">
+                          <span className="font-mono text-[12.5px] text-accent">
                             {m.raw}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-gray-600">→</td>
-                        <td className="px-4 py-2.5">
+                        <td className="py-2 pr-4 text-muted"><span aria-hidden="true">→</span></td>
+                        <td className="py-2 pr-4">
                           {m.canonical.startsWith("⚠") ? (
                             <input
                               type="text"
@@ -184,25 +194,27 @@ export function PositionAudit() {
                                 setOverrides((prev) => ({ ...prev, [m.raw]: e.target.value.toUpperCase() }))
                               }
                               placeholder="Enter position..."
-                              className="w-20 rounded border border-yellow-500/30 bg-[#1a2535] px-2 py-0.5 text-xs text-yellow-400 placeholder-gray-600 focus:border-orange-500 focus:outline-none"
+                              aria-label={`Canonical position for ${m.raw}`}
+                              className="w-28 border border-grade-good bg-paper-light px-2 py-1 font-serif text-sm text-ink placeholder:text-faint focus:border-ink focus:outline-none"
                             />
                           ) : (
-                            <span className="rounded bg-green-500/10 border border-green-500/20 px-2 py-0.5 text-xs text-green-400 font-mono">
+                            <span className="font-mono text-[12.5px] font-semibold text-grade-great">
                               {overrides[m.raw] || m.canonical}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-white font-medium">
+                        <td className="py-2 pr-4 text-right text-[15px] font-semibold text-ink">
                           {m.count}
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-gray-500 max-w-xs truncate">
+                        <td className="py-2 pr-4 max-w-xs truncate text-sm text-muted">
                           {m.examples.join(", ")}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="py-2 text-right">
                           <button
+                            type="button"
                             onClick={() => handleFixOne(m)}
                             disabled={fixing === m.raw || fixingAll}
-                            className="rounded-lg border border-[#2a3a4e] px-3 py-1 text-xs text-gray-300 hover:text-white hover:border-white/20 disabled:opacity-50 transition-colors"
+                            className="label-caps border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {fixing === m.raw ? "Fixing..." : "Fix"}
                           </button>
@@ -218,23 +230,23 @@ export function PositionAudit() {
       )}
 
       {/* Info box */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-5">
-        <h3 className="text-sm font-medium text-white mb-2">Canonical Positions</h3>
-        <div className="flex flex-wrap gap-2">
+      <section className="border-t border-ink pt-4">
+        <h3 className="label-caps mb-2 text-[13px] text-ink">Canonical Positions</h3>
+        <div className="flex flex-wrap gap-1.5">
           {["QB", "RB", "WR", "TE", "OT", "OG", "C", "ED", "DT", "LB", "CB", "SAF", "K", "P"].map(
             (pos) => (
               <span
                 key={pos}
-                className="rounded bg-[#1a2535] border border-[#2a3a4e] px-2 py-0.5 text-xs text-gray-300 font-mono"
+                className="label-caps border border-rule px-1.5 py-0.5 text-[11px] text-ink"
               >
                 {pos}
               </span>
             ),
           )}
         </div>
-        <div className="mt-3 text-xs text-gray-500 space-y-1">
-          <p><strong className="text-gray-400">Auto-mapped aliases:</strong></p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-0.5 ml-2">
+        <div className="mt-3 space-y-1 font-serif text-sm text-muted">
+          <p><strong className="label-caps text-[11px] font-semibold text-ink">Auto-mapped aliases:</strong></p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-0.5 ml-2">
             <span>EDGE, DE, DE/ED, DL/ED, LB/ED → ED</span>
             <span>IDL, DI, DL, NT → DT</span>
             <span>HB, FB → RB</span>
@@ -245,7 +257,7 @@ export function PositionAudit() {
             <span>OC → C</span>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

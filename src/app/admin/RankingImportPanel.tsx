@@ -83,58 +83,71 @@ export function RankingImportPanel({ label, description, fetchPreview, autoFetch
   const items = preview?.items ?? [];
 
   return (
-    <div className="rounded-xl border border-[#2a3a4e] bg-[#1a2332] p-5 space-y-4">
+    <section className="space-y-4 border-t border-ink pt-4">
       <div>
-        <h2 className="text-lg font-semibold text-white">Rankings, position ranks, height, weight and class year</h2>
-        <p className="text-xs text-gray-500 mt-1">{description}</p>
+        <h2 className="label-caps text-[13px] text-ink">Rankings, position ranks, height, weight and class year</h2>
+        <p className="mt-1 max-w-3xl font-serif text-sm italic leading-relaxed text-muted">{description}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <button
+          type="button"
           onClick={handleFetch}
           disabled={loading || importing}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="label-caps border border-ink px-4 py-2.5 text-[13px] text-ink transition-colors hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
         >
           {loading ? "Fetching rankings…" : `1. Fetch ${label} rankings`}
         </button>
         {preview && items.length > 0 && (
           <button
+            type="button"
             onClick={handleImport}
             disabled={importing || loading}
-            className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+            className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
           >
             {importing ? `Importing… ${done} of ${items.length}` : `2. Import ${items.length} players into ${preview.draftYear}`}
           </button>
         )}
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+      {error && (
+        <div role="alert" className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+          <span className="label-caps mr-2 text-[11px] text-accent">Error</span>
+          {error}
+        </div>
+      )}
 
       {preview && (
         <div className="space-y-3">
           {preview.summary && (
-            <div className="rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-4 py-3 text-xs text-gray-400 font-mono">{preview.summary}</div>
+            <div className="border border-rule bg-paper-light px-4 py-3 font-mono text-[12.5px] leading-relaxed text-ink">{preview.summary}</div>
           )}
           {preview.problems.length > 0 && (
-            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-xs text-yellow-300 space-y-1">
+            <div className="space-y-1 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className="label-caps text-[11px] text-grade-good">Warning</p>
               {preview.problems.map((p) => <p key={p}>{p}</p>)}
-              <p className="text-yellow-500">The page may have changed, so the import won&apos;t remove {label} ranks from players missing from this fetch.</p>
+              <p className="italic text-muted">The page may have changed, so the import won&apos;t remove {label} ranks from players missing from this fetch.</p>
             </div>
           )}
 
           {result && (
-            <div className={`rounded-xl border p-4 space-y-2 text-sm ${result.errors.length ? "border-yellow-500/30 bg-yellow-500/10" : "border-green-500/30 bg-green-500/10"}`}>
-              <p className="font-semibold text-white">Import complete</p>
-              <p className="text-green-400">✓ {result.written} players updated</p>
-              <p className="text-gray-400">
+            <div aria-live="polite" className="space-y-1.5 border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink">
+              <p className="font-semibold">
+                <span className={`label-caps mr-2 text-[11px] ${result.errors.length ? "text-grade-good" : "text-grade-great"}`}>
+                  {result.errors.length ? "Warning" : "Done"}
+                </span>
+                Import complete
+              </p>
+              <p className="text-grade-great">✓ {result.written} players updated</p>
+              <p className="text-muted">
                 {result.cleared == null
                   ? `Old ${label} ranks were left as they are (the list didn't parse cleanly, or a batch failed).`
                   : `${result.cleared} players ${label} no longer ranks lost their old ${label} ranks.`}
               </p>
               {result.errors.length > 0 && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-red-400">{result.errors.length} errors</summary>
-                  <ul className="mt-2 space-y-0.5 text-gray-400 max-h-40 overflow-y-auto">
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-accent">{result.errors.length} errors</summary>
+                  <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto font-mono text-[12.5px] leading-relaxed text-ink">
                     {result.errors.map((e, i) => <li key={i}>· {e}</li>)}
                   </ul>
                 </details>
@@ -143,31 +156,31 @@ export function RankingImportPanel({ label, description, fetchPreview, autoFetch
           )}
 
           {items.length > 0 && (
-            <details className="rounded-xl border border-[#2a3a4e]">
-              <summary className="cursor-pointer px-4 py-2 text-sm text-gray-300">
+            <details className="border border-rule bg-paper-light">
+              <summary className="cursor-pointer px-4 py-2.5 font-serif text-[15px] text-ink transition-colors hover:text-accent">
                 {items.length} players to import
-                <span className="text-gray-500">
+                <span className="text-muted">
                   {" · "}{items.filter((i) => i.matchKind !== "exact" && i.matchKind !== "correction").length} matched by a similar name
                 </span>
               </summary>
-              <div className="max-h-[480px] overflow-y-auto divide-y divide-[#2a3a4e] text-xs">
-                <div className="grid grid-cols-[50px_1fr_1fr_90px_80px_90px] gap-2 px-4 py-2 bg-[#0d1320] text-gray-500 uppercase tracking-wide sticky top-0">
+              <div className="max-h-[480px] overflow-y-auto border-t border-rule font-serif text-sm tabular-nums">
+                <div className="label-caps sticky top-0 grid grid-cols-[50px_1fr_1fr_90px_80px_90px] gap-2 border-b border-ink bg-paper-light px-4 py-2 text-[11px] text-muted">
                   <span>Rank</span><span>Player</span><span>School</span><span>Pos. rank</span><span>Year</span><span>Ht / Wt</span>
                 </div>
                 {items.map((it) => (
-                  <div key={it.playerId} className="grid grid-cols-[50px_1fr_1fr_90px_80px_90px] gap-2 px-4 py-1.5 items-center">
-                    <span className="text-gray-300">{it.overallRank}</span>
-                    <span className="text-white truncate">
+                  <div key={it.playerId} className="grid grid-cols-[50px_1fr_1fr_90px_80px_90px] items-center gap-2 border-b border-rule px-4 py-1.5 last:border-b-0">
+                    <span className="text-ink">{it.overallRank}</span>
+                    <span className="truncate font-semibold text-ink">
                       {it.name}
-                      {it.siteName && <span className="text-gray-500"> ({label}: {it.siteName})</span>}
+                      {it.siteName && <span className="font-normal text-muted"> ({label}: {it.siteName})</span>}
                     </span>
-                    <span className="text-gray-400 truncate">{it.school}</span>
-                    <span className="text-gray-300">
+                    <span className="truncate text-muted">{it.school}</span>
+                    <span className="text-ink">
                       {it.sitePosition} {it.positionalRank ?? "—"}
-                      {it.boardPosition && it.boardPosition !== it.sitePosition && <span className="text-gray-500"> ({it.boardPosition})</span>}
+                      {it.boardPosition && it.boardPosition !== it.sitePosition && <span className="text-muted"> ({it.boardPosition})</span>}
                     </span>
-                    <span className="text-gray-400 truncate">{it.year || "—"}</span>
-                    <span className="text-gray-500">{[it.height, it.weight].filter(Boolean).join(" / ") || "—"}</span>
+                    <span className="truncate text-muted">{it.year || "—"}</span>
+                    <span className="text-muted">{[it.height, it.weight].filter(Boolean).join(" / ") || "—"}</span>
                   </div>
                 ))}
               </div>
@@ -175,16 +188,16 @@ export function RankingImportPanel({ label, description, fetchPreview, autoFetch
           )}
 
           {preview.unmatched.length > 0 && (
-            <details className="rounded-xl border border-[#2a3a4e]">
-              <summary className="cursor-pointer px-4 py-2 text-sm text-yellow-400">
+            <details className="border border-rule bg-paper-light">
+              <summary className="cursor-pointer px-4 py-2.5 font-serif text-[15px] text-grade-good transition-colors hover:text-ink">
                 {preview.unmatched.length} {label} players not matched to your board (not imported)
               </summary>
-              <ul className="max-h-[360px] overflow-y-auto divide-y divide-[#2a3a4e] text-xs">
+              <ul className="max-h-[360px] overflow-y-auto border-t border-rule font-serif text-sm">
                 {preview.unmatched.map((u) => (
-                  <li key={`${u.rank}-${u.name}`} className="px-4 py-1.5 text-gray-400">
-                    <span className="text-gray-500">{u.rank}.</span> <span className="text-white">{u.name}</span>, {u.school} · {u.position}
-                    {u.otherClass && <span className="text-blue-300"> · in your {u.otherClass} class</span>}
-                    {u.reason !== "Not on your board." && <span className="text-gray-500"> · {u.reason}</span>}
+                  <li key={`${u.rank}-${u.name}`} className="border-b border-rule px-4 py-1.5 text-muted last:border-b-0">
+                    <span className="tabular-nums">{u.rank}.</span> <span className="font-semibold text-ink">{u.name}</span>, {u.school} · {u.position}
+                    {u.otherClass && <span className="text-grade-elite"> · in your {u.otherClass} class</span>}
+                    {u.reason !== "Not on your board." && <span> · {u.reason}</span>}
                   </li>
                 ))}
               </ul>
@@ -192,6 +205,6 @@ export function RankingImportPanel({ label, description, fetchPreview, autoFetch
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

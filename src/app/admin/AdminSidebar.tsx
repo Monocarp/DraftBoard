@@ -83,10 +83,10 @@ function isActive(pathname: string, item: NavItem): boolean {
 function NavLinks({ counts, onNavigate }: { counts: AdminBadgeCounts; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="space-y-3.5">
+    <nav className="space-y-5">
       {GROUPS.map((group) => (
         <div key={group.title}>
-          <p className="px-3 mb-0.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{group.title}</p>
+          <p className="label-caps mb-1 px-3 text-[11px] text-muted">{group.title}</p>
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = isActive(pathname, item);
@@ -97,15 +97,15 @@ function NavLinks({ counts, onNavigate }: { counts: AdminBadgeCounts; onNavigate
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1 text-sm transition-colors ${
+                    className={`flex items-center justify-between gap-2 px-3 py-1.5 font-serif text-[15px] leading-snug transition-colors ${
                       active
-                        ? "bg-orange-500/10 text-white font-medium"
-                        : "text-gray-400 hover:text-white hover:bg-white/5"
+                        ? "bg-paper-deep font-semibold text-accent"
+                        : "text-ink hover:bg-paper-deep"
                     }`}
                   >
                     <span>{item.label}</span>
                     {count > 0 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-500 px-1.5 text-[11px] font-bold text-black">
+                      <span className="label-caps flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 text-[11px] leading-none text-paper">
                         {count > 99 ? "99+" : count}
                       </span>
                     )}
@@ -116,11 +116,11 @@ function NavLinks({ counts, onNavigate }: { counts: AdminBadgeCounts; onNavigate
           </ul>
         </div>
       ))}
-      <div className="border-t border-[#2a3a4e] pt-3">
+      <div className="border-t border-rule pt-3">
         <Link
           href="/"
           onClick={onNavigate}
-          className="block rounded-lg px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="label-caps block px-3 py-1.5 text-[12px] text-muted transition-colors hover:text-ink"
         >
           ← Back to site
         </Link>
@@ -132,7 +132,7 @@ function NavLinks({ counts, onNavigate }: { counts: AdminBadgeCounts; onNavigate
 function Account({ email }: { email: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <p className="min-w-0 truncate text-xs text-gray-500" title={email}>{email}</p>
+      <p className="min-w-0 truncate font-serif text-[13px] italic text-muted" title={email}>{email}</p>
       <div className="shrink-0"><LogoutButton /></div>
     </div>
   );
@@ -163,16 +163,17 @@ export function AdminSidebar({ counts, email }: { counts: AdminBadgeCounts; emai
       {/* Below xl: menu button above the page content */}
       <div className="xl:hidden mb-5">
         <button
+          type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          className="flex items-center gap-2 rounded-lg border border-[#2a3a4e] bg-[#0d1320] px-3 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5"
+          className="label-caps flex items-center gap-2 border border-ink px-3 py-2 text-[12px] text-ink transition-colors hover:bg-paper-deep"
         >
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
           Admin menu
           {waiting > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-500 px-1.5 text-[11px] font-bold text-black">
+            <span className="label-caps flex h-5 min-w-5 items-center justify-center bg-accent px-1.5 text-[11px] leading-none text-paper">
               {waiting > 99 ? "99+" : waiting}
             </span>
           )}
@@ -182,12 +183,12 @@ export function AdminSidebar({ counts, email }: { counts: AdminBadgeCounts; emai
       {/* xl and up: sticky sidebar column. The <aside> stretches to the page height
           (parent is a non-aligned flex row) so the inner panel can stick while scrolling. */}
       <aside className="hidden xl:block w-56 shrink-0" aria-label="Admin navigation">
-        <div className="sticky top-[5.5rem] flex max-h-[calc(100vh-6rem)] flex-col rounded-xl border border-[#2a3a4e] bg-[#0d1320]">
-          <p className="shrink-0 border-b border-[#2a3a4e] px-4 py-2.5 text-sm font-bold text-white">Admin</p>
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+        <div className="sticky top-[5.5rem] flex max-h-[calc(100vh-6rem)] flex-col border-t border-ink">
+          <p className="label-caps shrink-0 border-b border-rule px-3 py-2.5 text-xs tracking-[0.14em] text-accent">Admin</p>
+          <div className="min-h-0 flex-1 overflow-y-auto py-3">
             <NavLinks counts={counts} />
           </div>
-          <div className="shrink-0 border-t border-[#2a3a4e] px-4 py-3">
+          <div className="shrink-0 border-t border-rule px-3 py-3">
             <Account email={email} />
           </div>
         </div>
@@ -196,14 +197,15 @@ export function AdminSidebar({ counts, email }: { counts: AdminBadgeCounts; emai
       {/* Drawer (below xl). z-[60] sits above the site nav (z-50). */}
       {open && (
         <div className="xl:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-[#2a3a4e] bg-[#0d1320]">
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#2a3a4e] px-4">
-              <span className="text-base font-bold text-white">Admin</span>
+          <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-ink bg-paper">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-ink px-4">
+              <span className="label-caps text-xs tracking-[0.14em] text-accent">Admin</span>
               <button
+                type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close admin menu"
-                className="rounded-lg p-2 text-gray-400 hover:text-white hover:bg-white/5"
+                className="p-2 text-muted transition-colors hover:bg-paper-deep hover:text-ink"
               >
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -213,7 +215,7 @@ export function AdminSidebar({ counts, email }: { counts: AdminBadgeCounts; emai
             <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
               <NavLinks counts={counts} onNavigate={() => setOpen(false)} />
             </div>
-            <div className="shrink-0 border-t border-[#2a3a4e] px-4 py-4">
+            <div className="shrink-0 border-t border-rule px-4 py-4">
               <Account email={email} />
             </div>
           </div>

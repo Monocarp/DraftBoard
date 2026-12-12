@@ -79,17 +79,19 @@ export function PriorityManager({ entries: initialEntries }: Props) {
     return "Highest";
   };
 
+  const th = "label-caps pb-2.5 text-[11px] font-semibold text-muted";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Feedback banner */}
       {feedback && (
         <div
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.ok
-              ? "border-green-500/30 bg-green-500/10 text-green-400"
-              : "border-red-500/30 bg-red-500/10 text-red-400"
-          }`}
+          role={feedback.ok ? "status" : "alert"}
+          className="border border-rule bg-paper-light px-4 py-3 font-serif text-[15px] text-ink"
         >
+          <span className={`label-caps mr-2 text-[11px] ${feedback.ok ? "text-grade-great" : "text-accent"}`}>
+            {feedback.ok ? "Done" : "Error"}
+          </span>
           {feedback.message}
         </div>
       )}
@@ -98,9 +100,10 @@ export function PriorityManager({ entries: initialEntries }: Props) {
       {hasChanges && (
         <div className="flex justify-end">
           <button
+            type="button"
             onClick={handleSaveAll}
             disabled={saving !== null}
-            className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+            className="label-caps bg-ink px-4 py-2.5 text-[13px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
           >
             {saving ? "Saving…" : `Save All Changes (${Object.keys(edited).length})`}
           </button>
@@ -108,31 +111,31 @@ export function PriorityManager({ entries: initialEntries }: Props) {
       )}
 
       {/* Priority table */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] overflow-hidden">
-        <table className="min-w-full text-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse font-serif tabular-nums">
           <thead>
-            <tr className="border-b border-[#2a3a4e] bg-[#1a2535]">
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+            <tr className="border-b-[1.5px] border-ink">
+              <th scope="col" className={`${th} pr-4 text-left`}>
                 Source
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+              <th scope="col" className={`${th} pr-4 text-left`}>
                 Priority
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+              <th scope="col" className={`${th} pr-4 text-left`}>
                 Level
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">
+              <th scope="col" className={`${th} pr-4 text-left`}>
                 Bio Fields
               </th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-400 uppercase tracking-wider">
+              <th scope="col" className={`${th} pr-4 text-right`}>
                 Players
               </th>
-              <th className="px-4 py-3 text-center text-xs font-medium text-gray-400 uppercase tracking-wider">
+              <th scope="col" className={`${th} text-center`}>
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink">
             {entries.map((entry) => {
               const currentPriority = edited[entry.source] ?? entry.priority;
               const isEdited = edited[entry.source] !== undefined;
@@ -141,16 +144,16 @@ export function PriorityManager({ entries: initialEntries }: Props) {
               return (
                 <tr
                   key={entry.source}
-                  className={`border-b border-[#2a3a4e]/50 transition-colors ${
-                    isEdited ? "bg-orange-500/5" : "hover:bg-[#1a2535]/50"
+                  className={`border-b border-rule ${
+                    isEdited ? "bg-paper-deep" : "board-row"
                   }`}
                 >
                   {/* Source name */}
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-white">{entry.source}</span>
+                  <td className="py-2 pr-4 text-[15px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-ink">{entry.source}</span>
                       {entry.isDefault && (
-                        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                        <span className="label-caps border border-rule px-1.5 py-0.5 text-[11px] text-grade-elite">
                           default
                         </span>
                       )}
@@ -158,13 +161,14 @@ export function PriorityManager({ entries: initialEntries }: Props) {
                   </td>
 
                   {/* Priority picker */}
-                  <td className="px-4 py-3">
+                  <td className="py-2 pr-4">
                     <select
                       value={currentPriority}
                       onChange={(e) => handlePriorityChange(entry.source, parseInt(e.target.value, 10))}
                       disabled={isSaving}
-                      className={`w-20 rounded-lg border bg-[#1a2535] px-2 py-1.5 text-sm text-white focus:border-orange-500 focus:outline-none ${
-                        isEdited ? "border-orange-500/50" : "border-[#2a3a4e]"
+                      aria-label={`Priority for ${entry.source}`}
+                      className={`w-20 border bg-paper-light px-2 py-1 font-serif text-sm text-ink focus:border-ink focus:outline-none disabled:opacity-50 ${
+                        isEdited ? "border-ink" : "border-rule"
                       }`}
                     >
                       {Array.from({ length: 11 }, (_, i) => (
@@ -176,16 +180,16 @@ export function PriorityManager({ entries: initialEntries }: Props) {
                   </td>
 
                   {/* Level label */}
-                  <td className="px-4 py-3">
+                  <td className="py-2 pr-4">
                     <span
-                      className={`text-xs font-medium ${
+                      className={`label-caps whitespace-nowrap text-[11px] ${
                         currentPriority >= 7
-                          ? "text-green-400"
+                          ? "text-grade-great"
                           : currentPriority >= 4
-                            ? "text-yellow-400"
+                            ? "text-grade-good"
                             : currentPriority >= 1
-                              ? "text-gray-400"
-                              : "text-gray-600"
+                              ? "text-ink"
+                              : "text-muted"
                       }`}
                     >
                       {priorityLabel(currentPriority)}
@@ -193,35 +197,36 @@ export function PriorityManager({ entries: initialEntries }: Props) {
                   </td>
 
                   {/* Bio fields */}
-                  <td className="px-4 py-3">
+                  <td className="py-2 pr-4">
                     {entry.fields.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {entry.fields.map((f) => (
                           <span
                             key={f}
-                            className="px-1.5 py-0.5 rounded bg-[#1a2535] text-[11px] text-gray-400 border border-[#2a3a4e]"
+                            className="label-caps border border-rule px-1.5 py-0.5 text-[11px] text-muted"
                           >
                             {f}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <span className="text-xs text-gray-600">—</span>
+                      <span className="text-muted">—</span>
                     )}
                   </td>
 
                   {/* Player count */}
-                  <td className="px-4 py-3 text-right">
-                    <span className="text-gray-400 tabular-nums">{entry.playerCount}</span>
+                  <td className="py-2 pr-4 text-right text-[15px] text-ink">
+                    {entry.playerCount}
                   </td>
 
                   {/* Save button */}
-                  <td className="px-4 py-3 text-center">
+                  <td className="py-2 text-center">
                     {isEdited && (
                       <button
+                        type="button"
                         onClick={() => handleSave(entry.source)}
                         disabled={isSaving}
-                        className="rounded-lg bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+                        className="label-caps bg-ink px-2.5 py-1.5 text-[11px] text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ink"
                       >
                         {isSaving ? "…" : "Save"}
                       </button>
@@ -235,26 +240,26 @@ export function PriorityManager({ entries: initialEntries }: Props) {
       </div>
 
       {/* Legend */}
-      <div className="rounded-xl border border-[#2a3a4e] bg-[#0d1320] p-4">
-        <h3 className="text-sm font-medium text-gray-300 mb-2">How Priority Works</h3>
-        <div className="text-xs text-gray-500 space-y-1">
+      <section className="border-t border-ink pt-3">
+        <h2 className="label-caps mb-2 text-[13px] text-ink">How Priority Works</h2>
+        <div className="max-w-3xl space-y-1.5 font-serif text-[15px] text-muted">
           <p>
-            When multiple sources provide the same bio field (e.g. height), the source with the <span className="text-white">highest priority</span> wins.
+            When multiple sources provide the same bio field (e.g. height), the source with the <span className="font-semibold text-ink">highest priority</span> wins.
             The winning value is saved to the player&apos;s top-level profile fields.
           </p>
           <p>
-            Changing a priority will re-resolve <span className="text-white">all affected players</span> immediately — no re-upload needed.
+            Changing a priority will re-resolve <span className="font-semibold text-ink">all affected players</span> immediately — no re-upload needed.
           </p>
-          <div className="flex flex-wrap gap-3 mt-2 pt-2 border-t border-[#2a3a4e]">
-            <span><span className="text-gray-600">0</span> = Manual fallback</span>
-            <span><span className="text-gray-400">1–2</span> = Low</span>
-            <span><span className="text-yellow-400">3–4</span> = Medium</span>
-            <span><span className="text-yellow-400">5–6</span> = High</span>
-            <span><span className="text-green-400">7–8</span> = Very High</span>
-            <span><span className="text-green-400">9–10</span> = Highest</span>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-rule pt-3 text-sm tabular-nums">
+            <span><span className="font-semibold text-muted">0</span> = Manual fallback</span>
+            <span><span className="font-semibold text-ink">1–2</span> = Low</span>
+            <span><span className="font-semibold text-grade-good">3–4</span> = Medium</span>
+            <span><span className="font-semibold text-grade-good">5–6</span> = High</span>
+            <span><span className="font-semibold text-grade-great">7–8</span> = Very High</span>
+            <span><span className="font-semibold text-grade-great">9–10</span> = Highest</span>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

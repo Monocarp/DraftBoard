@@ -1,26 +1,30 @@
 import { getCorrections, ensureCorrectionsTable } from "./actions";
-import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseServer, requireAdmin } from "@/lib/supabase-server";
 import { CorrectionsManager } from "./CorrectionsManager";
 
 export const metadata = { title: "Name Corrections — Admin" };
 
 export default async function CorrectionsPage() {
+  await requireAdmin();
   // Check if table exists
   const tableCheck = await ensureCorrectionsTable();
 
   if (!tableCheck.exists) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-white mb-4">Name Corrections</h1>
-        <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-6">
-          <h2 className="text-lg font-semibold text-yellow-400 mb-2">⚠️ Table Setup Required</h2>
-          <p className="text-sm text-gray-400 mb-4">
-            The <code className="text-yellow-300">name_corrections</code> table needs to be created in Supabase.
+        <PageHeader />
+        <section className="border-t border-ink pt-4">
+          <h2 className="label-caps text-[13px] text-ink">
+            <span className="mr-2 text-grade-good">Warning</span>
+            Table Setup Required
+          </h2>
+          <p className="mt-2 mb-4 font-serif text-[15px] text-ink">
+            The <code className="font-mono text-[13px]">name_corrections</code> table needs to be created in Supabase.
           </p>
-          <pre className="rounded-lg bg-[#0a0f1a] p-4 text-xs text-gray-300 overflow-x-auto whitespace-pre-wrap">
+          <pre className="overflow-x-auto whitespace-pre-wrap border border-rule bg-paper-light p-3 font-mono text-[12.5px] leading-relaxed text-ink">
             {tableCheck.error?.split("\n\n")[1]}
           </pre>
-        </div>
+        </section>
       </div>
     );
   }
@@ -54,14 +58,19 @@ export default async function CorrectionsPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Name Corrections</h1>
-        <p className="mt-1 text-sm text-gray-400">
-          Map variant player names to their canonical version. Applied automatically during data uploads.
-        </p>
-      </div>
+      <PageHeader description="Map variant player names to their canonical version. Applied automatically during data uploads." />
 
       <CorrectionsManager corrections={enriched} />
     </div>
+  );
+}
+
+function PageHeader({ description }: { description?: string }) {
+  return (
+    <header className="mb-6">
+      <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Data quality</p>
+      <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Name Corrections</h1>
+      {description && <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">{description}</p>}
+    </header>
   );
 }

@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 
 export async function createSupabaseServer() {
   const cookieStore = await cookies();
@@ -35,3 +37,16 @@ export function isAdminUser<T extends { email?: string | null }>(user: T | null 
   const adminEmail = process.env.ADMIN_EMAIL;
   return !!user && !!adminEmail && user.email === adminEmail;
 }
+
+/**
+ * Call first in every admin page. Sends anyone who isn't the admin away:
+ * signed out to /admin/login, signed in to the home page. The proxy does the
+ * same for /admin routes; this keeps the pages closed if the proxy is ever
+ * skipped. Cached so the layout and page share one auth call per request.
+ */
+export const requireAdmin = cache(async () => {
+  const supabase = await createSupabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!isAdminUser(user)) redirect(user ? "/" : "/admin/login");
+  return user;
+});

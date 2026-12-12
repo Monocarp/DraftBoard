@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import { PodcastsManager } from "./PodcastsManager";
 
 // Server actions invoked from this page inherit these settings. Each processing
@@ -6,16 +7,18 @@ import { PodcastsManager } from "./PodcastsManager";
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
-export default function PodcastsPage() {
+export default async function PodcastsPage() {
+  await requireAdmin();
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Podcasts</h1>
-        <p className="text-sm text-gray-400 mt-1">
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Needs attention</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Podcasts</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           Transcribe First Draft, NFL Stock Exchange and McShay Show episodes, review the
           player commentary extracted from them, and publish it to player profiles.
         </p>
-      </div>
+      </header>
       <PodcastsManager />
     </div>
   );

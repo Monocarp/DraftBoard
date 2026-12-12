@@ -7,7 +7,7 @@ export function LogoutButton() {
     <form action={logout}>
       <button
         type="submit"
-        className="whitespace-nowrap rounded-lg border border-[#2a3a4e] px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
+        className="label-caps whitespace-nowrap border border-ink px-2.5 py-1.5 text-[11px] text-ink transition-colors hover:bg-paper-deep"
       >
         Sign Out
       </button>

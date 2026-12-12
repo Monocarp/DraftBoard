@@ -1,16 +1,26 @@
+import { requireAdmin } from "@/lib/supabase-server";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Color Reference — Admin" };
 
+/* ── Tier classes: the same strings src/lib/colors.ts returns ──────────── */
+
+const ELITE = "text-grade-elite font-bold";
+const GREAT = "text-grade-great font-semibold";
+const GOOD  = "text-grade-good";
+const BELOW = "text-grade-below";
+const POOR  = "text-grade-poor";
+const PLAIN = "text-ink";
+
 /* ── Threshold data (mirrors src/lib/colors.ts normalizers) ────────────── */
 
 const TIERS = [
-  { label: "Elite",     pct: "≥ 90th", cls: "bg-blue-400",   text: "text-blue-400 font-bold" },
-  { label: "Great",     pct: "≥ 70th", cls: "bg-green-400",  text: "text-green-400 font-semibold" },
-  { label: "Good",      pct: "≥ 40th", cls: "bg-yellow-400", text: "text-yellow-400" },
-  { label: "Below Avg", pct: "≥ 20th", cls: "bg-orange-400", text: "text-orange-400" },
-  { label: "Poor",      pct: "< 20th", cls: "bg-red-400",    text: "text-red-400" },
-  { label: "Neutral",   pct: "—",      cls: "bg-white",      text: "text-white" },
+  { label: "Elite",     pct: "≥ 90th", cls: "bg-grade-elite", text: ELITE },
+  { label: "Great",     pct: "≥ 70th", cls: "bg-grade-great", text: GREAT },
+  { label: "Good",      pct: "≥ 40th", cls: "bg-grade-good",  text: GOOD },
+  { label: "Below Avg", pct: "≥ 20th", cls: "bg-grade-below", text: BELOW },
+  { label: "Poor",      pct: "< 20th", cls: "bg-grade-poor",  text: POOR },
+  { label: "Neutral",   pct: "—",      cls: "bg-ink",         text: PLAIN },
 ];
 
 /* Each scale: the normalizer is (v - floor) / range → 0–1 percentile.
@@ -190,295 +200,312 @@ const PFF_STATS_BY_POS: PosGroup[] = [
 
 /* helper: compute PFF grade color for an example value + direction */
 function pffExampleColor(value: number, dir: Dir): string {
-  if (dir === "neutral") return "text-white";
+  if (dir === "neutral") return PLAIN;
   // Use pct100 scale for grade-like values, skip direction flip for display
   const raw = Math.max(0, Math.min(1, (value - 60) / 35));
   const pct = dir === "lower" ? 1 - raw : raw;
-  if (pct >= 0.90) return "text-blue-400 font-bold";
-  if (pct >= 0.70) return "text-green-400 font-semibold";
-  if (pct >= 0.40) return "text-yellow-400";
-  if (pct >= 0.20) return "text-orange-400";
-  return "text-red-400";
+  if (pct >= 0.90) return ELITE;
+  if (pct >= 0.70) return GREAT;
+  if (pct >= 0.40) return GOOD;
+  if (pct >= 0.20) return BELOW;
+  return POOR;
 }
 
 const DIR_BADGE: Record<Dir, { cls: string; icon: string; label: string }> = {
-  higher:  { cls: "bg-blue-500/10 border-blue-500/20 text-blue-300",   icon: "↑", label: "Higher" },
-  lower:   { cls: "bg-orange-500/10 border-orange-500/20 text-orange-300", icon: "↓", label: "Lower" },
-  neutral: { cls: "bg-white/5 border-white/10 text-gray-400",          icon: "—", label: "Neutral" },
+  higher:  { cls: "text-ink",    icon: "↑", label: "Higher" },
+  lower:   { cls: "text-accent", icon: "↓", label: "Lower" },
+  neutral: { cls: "text-muted",  icon: "—", label: "Neutral" },
 };
+
+/* ── Shared styles ─────────────────────────────────────────────────────── */
+
+const SECTION = "border-t border-ink pt-4";
+const H2 = "label-caps text-[13px] text-ink";
+const INTRO = "mt-1 mb-4 max-w-3xl font-serif text-sm italic text-muted";
+const TABLE = "w-full border-collapse text-left font-serif tabular-nums";
+const HEAD_ROW = "border-b-[1.5px] border-ink";
+const TH = "label-caps pb-2 pr-3 text-[11px] font-semibold text-muted";
+const TBODY = "[&>tr:last-child]:border-b-[1.5px] [&>tr:last-child]:border-ink";
+const ROW = "board-row border-b border-rule";
+const DIR_CHIP = "label-caps inline-flex items-center gap-1 border border-current px-1.5 py-0.5 text-[11px]";
 
 /* ── Page ──────────────────────────────────────────────────────────────── */
 
-export default function ColorsPage() {
+export default async function ColorsPage() {
+  await requireAdmin();
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Color System Reference</h1>
-        <p className="mt-1 text-sm text-gray-400">
+    <div>
+      <header className="mb-6">
+        <p className="label-caps text-xs tracking-[0.14em] text-accent">Admin · Site</p>
+        <h1 className="mt-2 font-serif text-[32px] sm:text-[40px] font-normal leading-tight tracking-[-0.015em] text-ink">Color System Reference</h1>
+        <p className="mt-1 max-w-3xl font-serif text-base italic text-muted">
           How grades, PFF scores, and ratings are color-coded across the app.
         </p>
-      </div>
+      </header>
 
-      {/* ── Tier Legend ──────────────────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-4">Color Tiers</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {TIERS.map((t) => (
-            <div key={t.label} className="rounded-lg bg-[#0a0f1a] p-3 text-center">
-              <div className={`mx-auto mb-2 h-4 w-12 rounded ${t.cls}`} />
-              <p className={`text-sm font-semibold ${t.text}`}>{t.label}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Percentile {t.pct}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Grade Scale Breakpoints ──────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-1">Grade Scale Breakpoints</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Each source uses a different numeric range. These are the raw values where color tiers change.
-        </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-[#2a3a4e] text-xs font-medium uppercase tracking-wider text-gray-500">
-                <th className="px-3 py-2">Source</th>
-                <th className="px-3 py-2">Scale</th>
-                <th className="px-3 py-2 text-center">
-                  <span className="text-red-400">Poor</span>
-                </th>
-                <th className="px-3 py-2 text-center">
-                  <span className="text-orange-400">Below&nbsp;Avg</span>
-                </th>
-                <th className="px-3 py-2 text-center">
-                  <span className="text-yellow-400">Good</span>
-                </th>
-                <th className="px-3 py-2 text-center">
-                  <span className="text-green-400">Great</span>
-                </th>
-                <th className="px-3 py-2 text-center">
-                  <span className="text-blue-400">Elite</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCALES.map((s) => (
-                <tr key={s.name} className="border-b border-[#2a3a4e]/50">
-                  <td className="px-3 py-2.5">
-                    <span className="text-sm font-semibold text-white">{s.name}</span>
-                    <span className="block text-[10px] text-gray-500">{s.examples}</span>
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-gray-400">{s.range}</td>
-                  <td className="px-3 py-2.5 text-center text-xs text-red-400">&lt; {s.below}</td>
-                  <td className="px-3 py-2.5 text-center text-xs text-orange-400">{s.below}+</td>
-                  <td className="px-3 py-2.5 text-center text-xs text-yellow-400">{s.good}+</td>
-                  <td className="px-3 py-2.5 text-center text-xs text-green-400">{s.great}+</td>
-                  <td className="px-3 py-2.5 text-center text-xs font-bold text-blue-400">{s.elite}+</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* ── Live Sample Values ────────────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-1">Live Examples</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Sample values for each source showing the exact color they produce.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {SCALES.map((s) => {
-            const samples = [s.elite + 1, s.great, s.good, s.below, s.below - (s.great - s.good)].map(
-              (v) => +v.toFixed(2)
-            );
-            return (
-              <div key={s.name} className="rounded-lg bg-[#0a0f1a] p-4">
-                <h3 className="text-xs font-semibold text-white mb-2">{s.name}</h3>
-                <div className="space-y-1">
-                  {samples.map((v) => {
-                    const pctVal =
-                      s.name.includes("PFF") || s.name.includes("ESPN") || s.name.includes("DraftBuzz")
-                        ? (v - 60) / 35
-                        : s.name.includes("NFL")
-                        ? (v - 5.8) / 1.4
-                        : s.name.includes("Gridiron")
-                        ? (v - 6.5) / 2.0
-                        : s.name.includes("Rivals")
-                        ? (v - 5.5) / 0.5
-                        : s.name.includes("24/7")
-                        ? (v - 82) / 16
-                        : (v - 6.0) / 2.0;
-                    const pct = Math.max(0, Math.min(1, pctVal));
-                    const tier =
-                      pct >= 0.9 ? "text-blue-400 font-bold"
-                      : pct >= 0.7 ? "text-green-400 font-semibold"
-                      : pct >= 0.4 ? "text-yellow-400"
-                      : pct >= 0.2 ? "text-orange-400"
-                      : "text-red-400";
-                    return (
-                      <div key={v} className="flex items-center justify-between">
-                        <span className="text-xs text-gray-500">{v}</span>
-                        <span className={`text-xs tabular-nums ${tier}`}>{v}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+      <div className="space-y-10">
+        {/* ── Tier Legend ──────────────────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>Color Tiers</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+            {TIERS.map((t) => (
+              <div key={t.label}>
+                <div className={`mb-2 h-2 ${t.cls}`} aria-hidden="true" />
+                <dt className={`font-serif text-lg leading-tight ${t.text}`}>{t.label}</dt>
+                <dd className="label-caps mt-1 text-[11px] text-muted">Percentile {t.pct}</dd>
+                <dd className="mt-0.5 font-mono text-[11px] text-muted">{t.text}</dd>
               </div>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </dl>
+        </section>
 
-      {/* ── PFF Stats by Position ────────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-1">PFF Stat Color Reference — By Position</h2>
-        <p className="text-xs text-gray-500 mb-2">
-          Every PFF metric, its direction, range, and the color it produces.
-          The &quot;Board&quot; column shows the abbreviated label used on position boards when it differs from the profile name.
-        </p>
-        <div className="mb-4 flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-blue-300">↑ Higher is Better</span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 text-orange-300">↓ Lower is Better <span className="text-orange-400/60">(color inverted)</span></span>
-          <span className="inline-flex items-center gap-1 rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-gray-400">— Neutral <span className="text-gray-500">(plain white)</span></span>
-        </div>
+        {/* ── Grade Scale Breakpoints ──────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>Grade Scale Breakpoints</h2>
+          <p className={INTRO}>
+            Each source uses a different numeric range. These are the raw values where color tiers change.
+          </p>
+          <div className="overflow-x-auto">
+            <table className={`${TABLE} min-w-[600px]`}>
+              <thead>
+                <tr className={HEAD_ROW}>
+                  <th scope="col" className={TH}>Source</th>
+                  <th scope="col" className={TH}>Scale</th>
+                  <th scope="col" className={`${TH} text-center`}>
+                    <span className="text-grade-poor">Poor</span>
+                  </th>
+                  <th scope="col" className={`${TH} text-center`}>
+                    <span className="text-grade-below">Below&nbsp;Avg</span>
+                  </th>
+                  <th scope="col" className={`${TH} text-center`}>
+                    <span className="text-grade-good">Good</span>
+                  </th>
+                  <th scope="col" className={`${TH} text-center`}>
+                    <span className="text-grade-great">Great</span>
+                  </th>
+                  <th scope="col" className={`${TH} text-center`}>
+                    <span className="text-grade-elite">Elite</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={TBODY}>
+                {SCALES.map((s) => (
+                  <tr key={s.name} className={ROW}>
+                    <td className="py-2.5 pr-3">
+                      <span className="text-[15px] font-semibold text-ink">{s.name}</span>
+                      <span className="label-caps mt-0.5 block text-[11px] text-muted">{s.examples}</span>
+                    </td>
+                    <td className="py-2.5 pr-3 text-[15px] text-muted">{s.range}</td>
+                    <td className={`py-2.5 pr-3 text-center text-[15px] ${POOR}`}>&lt; {s.below}</td>
+                    <td className={`py-2.5 pr-3 text-center text-[15px] ${BELOW}`}>{s.below}+</td>
+                    <td className={`py-2.5 pr-3 text-center text-[15px] ${GOOD}`}>{s.good}+</td>
+                    <td className={`py-2.5 pr-3 text-center text-[15px] ${GREAT}`}>{s.great}+</td>
+                    <td className={`py-2.5 pr-3 text-center text-[15px] ${ELITE}`}>{s.elite}+</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-        <div className="space-y-6">
-          {PFF_STATS_BY_POS.map((group) => (
-            <div key={group.pos}>
-              <h3 className="text-sm font-bold text-white mb-2 flex items-center gap-2">
-                <span className="inline-flex h-6 min-w-[2.5rem] items-center justify-center rounded bg-orange-500/20 px-2 text-[11px] font-bold text-orange-400">{group.pos}</span>
-                <span className="text-gray-600 text-xs font-normal">{group.stats.length} metrics</span>
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-[#2a3a4e] text-[10px] font-medium uppercase tracking-wider text-gray-500">
-                      <th className="px-2 py-1.5">Metric (Profile)</th>
-                      <th className="px-2 py-1.5">Board Label</th>
-                      <th className="px-2 py-1.5 text-center">Direction</th>
-                      <th className="px-2 py-1.5 text-center">Typical Range</th>
-                      <th className="px-2 py-1.5 text-center">Example</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.stats.map((s) => {
-                      const badge = DIR_BADGE[s.dir];
+        {/* ── Live Sample Values ────────────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>Live Examples</h2>
+          <p className={INTRO}>
+            Sample values for each source showing the exact color they produce.
+          </p>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+            {SCALES.map((s) => {
+              const samples = [s.elite + 1, s.great, s.good, s.below, s.below - (s.great - s.good)].map(
+                (v) => +v.toFixed(2)
+              );
+              return (
+                <div key={s.name} className="border-t border-rule pt-2">
+                  <h3 className="mb-1.5 font-serif text-base font-semibold text-ink">{s.name}</h3>
+                  <div className="divide-y divide-rule">
+                    {samples.map((v) => {
+                      const pctVal =
+                        s.name.includes("PFF") || s.name.includes("ESPN") || s.name.includes("DraftBuzz")
+                          ? (v - 60) / 35
+                          : s.name.includes("NFL")
+                          ? (v - 5.8) / 1.4
+                          : s.name.includes("Gridiron")
+                          ? (v - 6.5) / 2.0
+                          : s.name.includes("Rivals")
+                          ? (v - 5.5) / 0.5
+                          : s.name.includes("24/7")
+                          ? (v - 82) / 16
+                          : (v - 6.0) / 2.0;
+                      const pct = Math.max(0, Math.min(1, pctVal));
+                      const tier =
+                        pct >= 0.9 ? ELITE
+                        : pct >= 0.7 ? GREAT
+                        : pct >= 0.4 ? GOOD
+                        : pct >= 0.2 ? BELOW
+                        : POOR;
                       return (
-                        <tr key={s.metric} className="border-b border-[#2a3a4e]/30">
-                          <td className="px-2 py-1.5 text-xs text-white">{s.metric}</td>
-                          <td className="px-2 py-1.5 text-xs text-gray-500">{s.board || "—"}</td>
-                          <td className="px-2 py-1.5 text-center">
-                            <span className={`inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] ${badge.cls}`}>
-                              {badge.icon} {badge.label}
-                            </span>
-                          </td>
-                          <td className="px-2 py-1.5 text-center text-xs text-gray-400 tabular-nums">{s.range}</td>
-                          <td className="px-2 py-1.5 text-center">
-                            <span className={`text-xs tabular-nums ${pffExampleColor(s.example, s.dir)}`}>{s.example}</span>
-                          </td>
-                        </tr>
+                        <div key={v} className="flex items-center justify-between py-1 font-serif text-[15px] tabular-nums">
+                          <span className="text-muted">{v}</span>
+                          <span className={tier}>{v}</span>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ── PFF Stats by Position ────────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>PFF Stat Color Reference — By Position</h2>
+          <p className="mt-1 mb-3 max-w-3xl font-serif text-sm italic text-muted">
+            Every PFF metric, its direction, range, and the color it produces.
+            The &quot;Board&quot; column shows the abbreviated label used on position boards when it differs from the profile name.
+          </p>
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <span className={`${DIR_CHIP} text-ink`}>↑ Higher is Better</span>
+            <span className={`${DIR_CHIP} text-accent`}>↓ Lower is Better <span className="font-serif text-xs font-normal normal-case tracking-normal italic text-muted">(color inverted)</span></span>
+            <span className={`${DIR_CHIP} text-muted`}>— Neutral <span className="font-serif text-xs font-normal normal-case tracking-normal italic">(plain ink)</span></span>
+          </div>
+
+          <div className="space-y-8">
+            {PFF_STATS_BY_POS.map((group) => (
+              <div key={group.pos}>
+                <h3 className="mb-2 flex items-baseline gap-3">
+                  <span className="label-caps text-[15px] text-ink">{group.pos}</span>
+                  <span className="font-serif text-sm italic text-muted">{group.stats.length} metrics</span>
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className={`${TABLE} min-w-[560px]`}>
+                    <thead>
+                      <tr className={HEAD_ROW}>
+                        <th scope="col" className={TH}>Metric (Profile)</th>
+                        <th scope="col" className={TH}>Board Label</th>
+                        <th scope="col" className={`${TH} text-center`}>Direction</th>
+                        <th scope="col" className={`${TH} text-center`}>Typical Range</th>
+                        <th scope="col" className={`${TH} text-center`}>Example</th>
+                      </tr>
+                    </thead>
+                    <tbody className={TBODY}>
+                      {group.stats.map((s) => {
+                        const badge = DIR_BADGE[s.dir];
+                        return (
+                          <tr key={s.metric} className={ROW}>
+                            <td className="py-1.5 pr-3 text-[15px] text-ink">{s.metric}</td>
+                            <td className="py-1.5 pr-3 text-[15px] text-muted">{s.board || "—"}</td>
+                            <td className="py-1.5 pr-3 text-center">
+                              <span className={`${DIR_CHIP} ${badge.cls}`}>
+                                {badge.icon} {badge.label}
+                              </span>
+                            </td>
+                            <td className="py-1.5 pr-3 text-center text-[15px] text-muted">{s.range}</td>
+                            <td className="py-1.5 pr-3 text-center">
+                              <span className={`text-[15px] ${pffExampleColor(s.example, s.dir)}`}>{s.example}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
+            ))}
+          </div>
+
+          <div className="mt-8 max-w-3xl space-y-2 border-t border-rule pt-4 font-serif text-[15px] leading-relaxed text-ink">
+            <p><strong className="font-semibold text-ink">How direction affects coloring:</strong></p>
+            <p>
+              <span className="font-semibold text-ink">↑ Higher is Better</span> — Raw value mapped to 0–100 PFF scale, higher percentile = better color.
+              A Coverage Grade of 90+ → <span className={ELITE}>Elite (blue)</span>.
+            </p>
+            <p>
+              <span className="font-semibold text-accent">↓ Lower is Better</span> — Scale is <em>inverted</em>. A low Completion % allowed (37%) →
+              <span className={ELITE}> Elite (blue)</span>, while a high Completion % allowed (71%) →
+              <span className={POOR}> Poor (red)</span>.
+            </p>
+            <p>
+              <span className="text-muted">— Neutral</span> — No color applied. These are context stats (snap counts, raw totals) with no inherent
+              good/bad direction. Always shown in plain <span className={PLAIN}>ink</span>.
+            </p>
+          </div>
+        </section>
+
+        {/* ── Name Variants ─────────────────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>PFF Metric Name Variants</h2>
+          <p className={INTRO}>
+            Some metrics appear under different names in profiles vs boards. The color system matches on all known variants.
+          </p>
+          <div className="overflow-x-auto">
+            <table className={`${TABLE} min-w-[640px]`}>
+              <thead>
+                <tr className={HEAD_ROW}>
+                  <th scope="col" className={TH}>Concept</th>
+                  <th scope="col" className={TH}>Profile Variant(s)</th>
+                  <th scope="col" className={TH}>Board Variant(s)</th>
+                  <th scope="col" className={`${TH} text-center`}>Direction</th>
+                </tr>
+              </thead>
+              <tbody className={`${TBODY} text-[15px]`}>
+                {[
+                  { concept: "Missed Tackle Rate", profile: "Missed Tackle Rate, Missed Tkl Rate", board: "Missed Tkl Rate", dir: "lower" as Dir },
+                  { concept: "Missed Tackles Forced", profile: "Missed Tkles Forced, Missed Tkls Forced", board: "Missed Tkls", dir: "lower" as Dir },
+                  { concept: "Passer Rating Allowed", profile: "Passer Rating Alwd, Pass Rat. All.", board: "Pass Rating All.", dir: "lower" as Dir },
+                  { concept: "Run Defense Grade", profile: "Run Def Grade, Run Def. Grade", board: "Run. Def, Run Def.", dir: "higher" as Dir },
+                  { concept: "Yards Per Route Run", profile: "Yards Per Route Run, Yards/ Routes Run", board: "Y/RR", dir: "higher" as Dir },
+                  { concept: "Yearly Grade", profile: "25 Grade, 2025 Grade, 24 Grade, etc.", board: "—", dir: "higher" as Dir },
+                  { concept: "OL Pressure (Sacks)", profile: "Sacks Allowed", board: "Sacks", dir: "lower" as Dir },
+                  { concept: "DL Pressure (Sacks)", profile: "Sacks", board: "Sacks", dir: "lower" as Dir },
+                ].map((row) => {
+                  const badge = DIR_BADGE[row.dir];
+                  return (
+                    <tr key={row.concept} className={ROW}>
+                      <td className="py-1.5 pr-3 font-semibold text-ink">{row.concept}</td>
+                      <td className="py-1.5 pr-3 text-muted">{row.profile}</td>
+                      <td className="py-1.5 pr-3 text-muted">{row.board}</td>
+                      <td className="py-1.5 pr-3 text-center">
+                        <span className={`${DIR_CHIP} ${badge.cls}`}>
+                          {badge.icon} {badge.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* ── Percentile Context ────────────────────────────────────────── */}
+        <section className={SECTION}>
+          <h2 className={H2}>Percentile Sources</h2>
+          <p className={INTRO}>
+            PFF scores have percentile data that drives coloring. The meaning differs by context.
+          </p>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+            <div className="border-t border-rule pt-3">
+              <h3 className="mb-1 font-serif text-base font-semibold text-ink">Position Boards</h3>
+              <p className="font-serif text-[15px] leading-relaxed text-ink">
+                Percentiles are pre-computed within each board group (e.g. all 20 CBs).
+                <span className={GREAT}> 1.0 = best</span>,
+                <span className={POOR}> 0.0 = worst</span>.
+                Already corrected for stat direction — lower-is-better stats have their percentiles flipped in the data.
+              </p>
             </div>
-          ))}
-        </div>
-
-        <div className="mt-6 rounded-lg bg-[#0a0f1a] p-4 text-xs text-gray-400 space-y-2">
-          <p><strong className="text-white">How direction affects coloring:</strong></p>
-          <p>
-            <span className="text-blue-300 font-semibold">↑ Higher is Better</span> — Raw value mapped to 0–100 PFF scale, higher percentile = better color.
-            A Coverage Grade of 90+ → <span className="text-blue-400 font-bold">Elite (blue)</span>.
-          </p>
-          <p>
-            <span className="text-orange-300 font-semibold">↓ Lower is Better</span> — Scale is <em>inverted</em>. A low Completion % allowed (37%) →
-            <span className="text-blue-400 font-bold"> Elite (blue)</span>, while a high Completion % allowed (71%) →
-            <span className="text-red-400"> Poor (red)</span>.
-          </p>
-          <p>
-            <span className="text-gray-400">— Neutral</span> — No color applied. These are context stats (snap counts, raw totals) with no inherent
-            good/bad direction. Always shown in <span className="text-white">white</span>.
-          </p>
-        </div>
-      </section>
-
-      {/* ── Name Variants ─────────────────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-1">PFF Metric Name Variants</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Some metrics appear under different names in profiles vs boards. The color system matches on all known variants.
-        </p>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-[#2a3a4e] text-[10px] font-medium uppercase tracking-wider text-gray-500">
-                <th className="px-2 py-1.5">Concept</th>
-                <th className="px-2 py-1.5">Profile Variant(s)</th>
-                <th className="px-2 py-1.5">Board Variant(s)</th>
-                <th className="px-2 py-1.5 text-center">Direction</th>
-              </tr>
-            </thead>
-            <tbody className="text-xs">
-              {[
-                { concept: "Missed Tackle Rate", profile: "Missed Tackle Rate, Missed Tkl Rate", board: "Missed Tkl Rate", dir: "lower" as Dir },
-                { concept: "Missed Tackles Forced", profile: "Missed Tkles Forced, Missed Tkls Forced", board: "Missed Tkls", dir: "lower" as Dir },
-                { concept: "Passer Rating Allowed", profile: "Passer Rating Alwd, Pass Rat. All.", board: "Pass Rating All.", dir: "lower" as Dir },
-                { concept: "Run Defense Grade", profile: "Run Def Grade, Run Def. Grade", board: "Run. Def, Run Def.", dir: "higher" as Dir },
-                { concept: "Yards Per Route Run", profile: "Yards Per Route Run, Yards/ Routes Run", board: "Y/RR", dir: "higher" as Dir },
-                { concept: "Yearly Grade", profile: "25 Grade, 2025 Grade, 24 Grade, etc.", board: "—", dir: "higher" as Dir },
-                { concept: "OL Pressure (Sacks)", profile: "Sacks Allowed", board: "Sacks", dir: "lower" as Dir },
-                { concept: "DL Pressure (Sacks)", profile: "Sacks", board: "Sacks", dir: "lower" as Dir },
-              ].map((row) => {
-                const badge = DIR_BADGE[row.dir];
-                return (
-                  <tr key={row.concept} className="border-b border-[#2a3a4e]/30">
-                    <td className="px-2 py-1.5 font-semibold text-white">{row.concept}</td>
-                    <td className="px-2 py-1.5 text-gray-400">{row.profile}</td>
-                    <td className="px-2 py-1.5 text-gray-400">{row.board}</td>
-                    <td className="px-2 py-1.5 text-center">
-                      <span className={`inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] ${badge.cls}`}>
-                        {badge.icon} {badge.label}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* ── Percentile Context ────────────────────────────────────────── */}
-      <section className="rounded-xl border border-[#2a3a4e] bg-[#111827] p-5">
-        <h2 className="text-sm font-semibold text-orange-400 uppercase tracking-wider mb-1">Percentile Sources</h2>
-        <p className="text-xs text-gray-500 mb-4">
-          PFF scores have percentile data that drives coloring. The meaning differs by context.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded-lg bg-[#0a0f1a] p-4">
-            <h3 className="text-xs font-semibold text-white mb-1">Position Boards</h3>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Percentiles are pre-computed within each board group (e.g. all 20 CBs).
-              <span className="text-green-400 font-semibold"> 1.0 = best</span>,
-              <span className="text-red-400"> 0.0 = worst</span>.
-              Already corrected for stat direction — lower-is-better stats have their percentiles flipped in the data.
-            </p>
+            <div className="border-t border-rule pt-3">
+              <h3 className="mb-1 font-serif text-base font-semibold text-ink">Player Profiles</h3>
+              <p className="font-serif text-[15px] leading-relaxed text-ink">
+                Percentiles are naive rank across all players at the position.
+                <span className={GREAT}> 0.0 = highest raw value</span>,
+                <span className={POOR}> 1.0 = lowest raw value</span>.
+                The color system flips for higher-is-better stats and keeps as-is for lower-is-better stats.
+              </p>
+            </div>
           </div>
-          <div className="rounded-lg bg-[#0a0f1a] p-4">
-            <h3 className="text-xs font-semibold text-white mb-1">Player Profiles</h3>
-            <p className="text-xs text-gray-400 leading-relaxed">
-              Percentiles are naive rank across all players at the position.
-              <span className="text-green-400 font-semibold"> 0.0 = highest raw value</span>,
-              <span className="text-red-400"> 1.0 = lowest raw value</span>.
-              The color system flips for higher-is-better stats and keeps as-is for lower-is-better stats.
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
