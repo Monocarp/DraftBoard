@@ -42,6 +42,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/admin/bleacher-report", label: "Bleacher Report" },
       { href: "/admin/espn", label: "ESPN Best Available" },
       { href: "/admin/birth-dates", label: "Birth Dates (Wikidata)" },
+      { href: "/admin/injuries", label: "Injury History (AI)" },
       { href: "/admin/draftbuzz", label: "DraftBuzz" },
       { href: "/admin/pff", label: "PFF Sync" },
       { href: "/admin/pff-board", label: "PFF Big Board" },
